@@ -1,11 +1,12 @@
 const CACHE_PREFIX = 'pac-cache-';
-const CACHE_NAME = 'pac-cache-v2';
+const CACHE_NAME = 'pac-cache-v3';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://cdnjs.cloudflare.com',
 ]);
 const APP_SHELL = [
   './',
   './index.html',
+  './app.js',
   './manifest.webmanifest',
   './app-icon.svg',
   './icon-192.png',

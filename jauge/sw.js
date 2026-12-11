@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'jauge-cache-';
-const CACHE_NAME = 'jauge-cache-v3';
+const CACHE_NAME = 'jauge-cache-v4';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',
@@ -7,6 +7,7 @@ const ALLOWED_EXTERNAL_ORIGINS = new Set([
 const APP_SHELL = [
   './',
   './index.html',
+  './app.js',
   './manifest.webmanifest',
   './app-icon.svg',
   './icon-192.png',

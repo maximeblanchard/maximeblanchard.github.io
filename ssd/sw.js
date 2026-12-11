@@ -1,13 +1,14 @@
 const CACHE_PREFIX = 'ssd-cache-';
-const CACHE_NAME = 'ssd-cache-v1';
+const CACHE_NAME = 'ssd-cache-v2';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',
-  'https://cdn.tailwindcss.com',
 ]);
 const APP_SHELL = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
   './manifest.webmanifest',
   './app-icon.svg',
   './icon-192.png',
