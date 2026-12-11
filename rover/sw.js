@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'rover-cache-';
-const CACHE_NAME = 'rover-cache-v2';
+const CACHE_NAME = 'rover-cache-v3';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ssd-cache-';
-const CACHE_NAME = 'ssd-cache-v2';
+const CACHE_NAME = 'ssd-cache-v3';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',
