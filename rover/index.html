@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Calculateur de Performance RC & Franchissement</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Rover RC" />
+  <link rel="icon" href="./app-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              925: '#0c1322',
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      background: #06b6d4;
+      border: 2px solid #ecfeff;
+      margin-top: -7px;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #22d3ee;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      background: #06b6d4;
+      border: 2px solid #ecfeff;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Engineering grid background */
+    .bg-tech-grid {
+      background-image:
+        linear-gradient(to right, rgba(51, 65, 85, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen bg-tech-grid selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="../" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:border-slate-600 text-xs font-medium transition-colors shrink-0">
+          <span>←</span>
+          <span>Outils</span>
+        </a>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">
+            Calculateur de Performance RC & Franchissement
+          </h1>
+          <p class="text-xs text-slate-400">
+            Modèle physique moteur DC à balais • Puissance électrique vs mécanique • Simulation par milieu
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-mono">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-cyan-400" id="headerSummaryBadge">
+          4× GA25-370 • 12.0V • Ø67mm
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ========================================================= -->
+      <!-- LEFT COLUMN: CONFIGURATION PANEL (4 cols on lg)           -->
+      <!-- ========================================================= -->
+      <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+              Configuration Véhicule
+            </h2>
+            <button id="btnReset" class="text-xs text-slate-400 hover:text-cyan-400 transition-colors px-2 py-1 rounded-lg hover:bg-slate-800">
+              Réinitialiser
+            </button>
+          </div>
+
+          <!-- 1. Motor Preset -->
+          <div class="space-y-2">
+            <label for="motorPreset" class="block text-xs font-semibold text-slate-300 uppercase tracking-wide">
+              Type de moteur
+            </label>
+            <select id="motorPreset" class="w-full rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition">
+              <option value="ga25_282">GA25-370 12V - 282 tr/min (Défaut)</option>
+              <option value="tt_yellow">Moteur TT Jaune 6V (1:48)</option>
+              <option value="ga25_130">GA25-370 12V - 130 tr/min (Coupleux)</option>
+              <option value="ga25_620">GA25-370 12V - 620 tr/min (Rapide)</option>
+              <option value="jgb37_330">JGB37-520 12V - 330 tr/min (Gros gabarit)</option>
+              <option value="custom">Personnalisé...</option>
+            </select>
+
+            <!-- Motor quick specs pill bar -->
+            <div id="motorSpecsSummary" class="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono text-slate-400">
+              <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2 py-1.5 text-center">
+                <div class="text-slate-500 text-[10px]">À vide</div>
+                <div class="text-slate-200 font-semibold" id="specRpm">282 rpm</div>
+              </div>
+              <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2 py-1.5 text-center">
+                <div class="text-slate-500 text-[10px]">Blocage</div>
+                <div class="text-slate-200 font-semibold" id="specStallTorque">1.7 kg·cm</div>
+              </div>
+              <div class="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2 py-1.5 text-center">
+                <div class="text-slate-500 text-[10px]">I blocage</div>
+                <div class="text-slate-200 font-semibold" id="specStallCurrent">1300 mA</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Motor Inputs (Hidden unless Custom selected) -->
+          <div id="customMotorPanel" class="hidden rounded-xl bg-slate-950/90 border border-cyan-500/40 p-3.5 space-y-3">
+            <div class="text-xs font-semibold text-cyan-400 flex items-center gap-1.5">
+              <span>Paramètres moteur personnalisé</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="text-slate-400 block mb-1">Tension nom. (V)</label>
+                <input type="number" id="customVnom" value="12" min="3" max="24" step="0.5" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-slate-100 focus:border-cyan-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-1">Vitesse vide (tr/min)</label>
+                <input type="number" id="customRpm" value="282" min="20" max="2000" step="10" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-slate-100 focus:border-cyan-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-1">Couple bloc. (kg·cm)</label>
+                <input type="number" id="customStallTorque" value="1.7" min="0.1" max="30" step="0.1" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-slate-100 focus:border-cyan-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-1">Courant vide (mA)</label>
+                <input type="number" id="customNoLoadI" value="120" min="10" max="1000" step="10" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-slate-100 focus:border-cyan-500 focus:outline-none" />
+              </div>
+              <div class="col-span-2">
+                <label class="text-slate-400 block mb-1">Courant blocage (mA)</label>
+                <input type="number" id="customStallI" value="1300" min="100" max="10000" step="50" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-slate-100 focus:border-cyan-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Number of Motors (2WD / 4WD) -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wide">
+              Transmission / Nombre de moteurs
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn2WD" class="py-2 px-3 rounded-xl text-xs font-semibold border transition-all bg-slate-950 border-slate-700 text-slate-400 hover:text-slate-200">
+                2 roues motrices
+              </button>
+              <button type="button" id="btn4WD" class="py-2 px-3 rounded-xl text-xs font-semibold border transition-all bg-cyan-500/15 border-cyan-500 text-cyan-300 shadow-sm shadow-cyan-500/20">
+                4 roues motrices
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Real Supply Voltage -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="voltageSlider" class="font-semibold text-slate-300 uppercase tracking-wide">Tension réelle</label>
+              <span class="font-mono font-bold text-cyan-400 text-sm" id="voltageVal">12.0 V</span>
+            </div>
+            <input type="range" id="voltageSlider" min="4" max="15" step="0.2" value="12" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>4 V</span>
+              <span id="voltageNote" class="text-slate-400">100% tension nominale</span>
+              <span>15 V</span>
+            </div>
+          </div>
+
+          <!-- 4. Wheel Diameter -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label for="wheelDiaSlider" class="font-semibold text-slate-300 uppercase tracking-wide">Diamètre des roues</label>
+              <span class="font-mono font-bold text-cyan-400 text-sm" id="wheelDiaVal">67 mm</span>
+            </div>
+            <input type="range" id="wheelDiaSlider" min="45" max="140" step="1" value="67" class="w-full" />
+            <!-- Quick diameter buttons -->
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-dia="67" class="dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-cyan-500/60 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 transition">67 mm TT</button>
+              <button type="button" data-dia="85" class="dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/60 transition">85 mm</button>
+              <button type="button" data-dia="90" class="dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/60 transition">90 mm</button>
+              <button type="button" data-dia="100" class="dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/60 transition">100 mm</button>
+              <button type="button" data-dia="120" class="dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/60 transition">120 mm</button>
+            </div>
+          </div>
+
+          <!-- 5. Tire Width -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="tireWidthSlider" class="font-semibold text-slate-300 uppercase tracking-wide">Largeur de pneu</label>
+              <span class="font-mono font-bold text-cyan-400 text-sm" id="tireWidthVal">26 mm</span>
+            </div>
+            <input type="range" id="tireWidthSlider" min="18" max="50" step="1" value="26" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>18 mm (fin)</span>
+              <span>50 mm (large)</span>
+            </div>
+          </div>
+
+          <!-- 6. Vehicle Mass -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="massSlider" class="font-semibold text-slate-300 uppercase tracking-wide">Masse totale véhicule</label>
+              <span class="font-mono font-bold text-cyan-400 text-sm" id="massVal">1.60 kg</span>
+            </div>
+            <input type="range" id="massSlider" min="0.4" max="4.0" step="0.05" value="1.6" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>0.4 kg (léger)</span>
+              <span>4.0 kg (lourd)</span>
+            </div>
+          </div>
+
+          <!-- 7. Steering Type -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wide">
+              Type de direction
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnSkid" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all bg-cyan-500/15 border-cyan-500 text-cyan-300">
+                Différentielle (Char)
+              </button>
+              <button type="button" id="btnAckermann" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all bg-slate-950 border-slate-700 text-slate-400 hover:text-slate-200">
+                Direction avant
+              </button>
+            </div>
+            <p id="steeringHint" class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/70 rounded-lg p-2.5 border border-slate-800/80">
+              En direction différentielle (skid-steer), des pneus &gt; 32 mm augmentent fortement le ripage et le courant en virage.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ========================================================= -->
+      <!-- RIGHT COLUMN: KPIs, SCHEMATIC, TERRAINS & CHART (8 cols)  -->
+      <!-- ========================================================= -->
+      <section class="lg:col-span-8 space-y-6">
+
+        <!-- TOP KPI BANNER -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- KPI 1: Speed -->
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase tracking-wide">
+              <span>Vitesse sur plat</span>
+              <span class="text-cyan-400 font-mono text-[11px]" id="kpiNoLoadSpeed">Vide: 3.56 km/h</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold font-mono text-white" id="kpiFlatKmh">3.41</span>
+              <span class="text-sm font-mono text-cyan-400">km/h</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-xs font-mono text-slate-400">
+              <span id="kpiFlatMs">0.95 m/s</span>
+              <span id="kpiSpeedDelta" class="text-emerald-400">+0% vs TT 67mm</span>
+            </div>
+          </div>
+
+          <!-- KPI 2: Traction Force -->
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase tracking-wide">
+              <span>Force de traction</span>
+              <span class="text-amber-400 font-mono text-[11px]" id="kpiMotorCountLabel">4 moteurs</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold font-mono text-white" id="kpiTractionContN">5.85</span>
+              <span class="text-sm font-mono text-amber-400">N (cont.)</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-xs font-mono text-slate-400">
+              <span id="kpiTractionContKg">~0.60 kgf</span>
+              <span id="kpiTractionPeak" class="text-slate-300">Pic: 19.9 N (2.0 kgf)</span>
+            </div>
+          </div>
+
+          <!-- KPI 3: Power & Efficiency -->
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase tracking-wide">
+              <span>Puissance (Plat)</span>
+              <span class="font-mono text-[11px] text-emerald-400" id="kpiEffBadge">Rend. 32%</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <div>
+                <span class="text-2xl font-extrabold font-mono text-white" id="kpiPelecTotal">8.2</span>
+                <span class="text-xs font-mono text-cyan-400">W élec</span>
+              </div>
+              <div class="text-right">
+                <span class="text-lg font-bold font-mono text-emerald-400" id="kpiPmecaTotal">2.6</span>
+                <span class="text-xs font-mono text-emerald-500">W méca</span>
+              </div>
+            </div>
+            <!-- Efficiency Bar -->
+            <div class="mt-2">
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="kpiEffBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 32%"></div>
+              </div>
+              <div class="mt-1 flex justify-between text-[11px] font-mono text-slate-400">
+                <span id="kpiCurrentCruise">170 mA/mot (0.68 A tot)</span>
+                <span id="kpiCurrentPeak" class="text-amber-400">Pic: 5.2 A</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DYNAMIC VEHICLE SIDE PROFILE SCHEMATIC -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                Gabarit dynamique & comparaison roue 67 mm
+              </h3>
+              <p class="text-xs text-slate-400">
+                Le cercle en pointillés représente la roue standard TT jaune (67 mm) pour visualiser le changement d'échelle.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-mono">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                Garde au sol: <strong class="text-cyan-400" id="schematicClearance">24 mm</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                Pente max: <strong class="text-emerald-400" id="schematicMaxSlope">24° (45%)</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                Marche max: <strong class="text-amber-400" id="schematicMaxStep">14 mm</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="w-full overflow-hidden rounded-xl bg-slate-950/90 border border-slate-800/80">
+            <svg id="vehicleSchematicSvg" viewBox="0 0 640 165" class="w-full h-auto block">
+              <!-- Ground line -->
+              <line x1="20" y1="142" x2="620" y2="142" stroke="#334155" stroke-width="2" />
+              <!-- Subtle ground hatch -->
+              <line x1="20" y1="148" x2="620" y2="148" stroke="#1e293b" stroke-width="1" stroke-dasharray="6 6" />
+
+              <!-- Chassis group (moved vertically with wheel radius) -->
+              <g id="svgChassisGroup">
+                <!-- Chassis body -->
+                <rect x="175" y="72" width="290" height="24" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                <!-- Top electronics / battery deck -->
+                <rect x="215" y="54" width="130" height="18" rx="4" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5" />
+                <text x="280" y="66" text-anchor="middle" fill="#22d3ee" font-size="9" font-family="JetBrains Mono">BATTERIE / DRIVER</text>
+                <!-- Front bumper / sensor -->
+                <rect x="465" y="76" width="10" height="14" rx="2" fill="#38bdf8" />
+                <!-- Direction arrow -->
+                <path d="M 488 83 L 512 83 M 506 78 L 512 83 L 506 88" stroke="#06b6d4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+
+              <!-- Ghost 67mm reference wheels -->
+              <circle id="ghostWheelRear" cx="235" cy="108.5" r="33.5" fill="none" stroke="#eab308" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" />
+              <circle id="ghostWheelFront" cx="405" cy="108.5" r="33.5" fill="none" stroke="#eab308" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" />
+
+              <!-- Real Rear Wheel -->
+              <g id="realWheelRear">
+                <circle cx="235" cy="108.5" r="33.5" fill="#0f172a" stroke="#94a3b8" stroke-width="5" />
+                <circle cx="235" cy="108.5" r="18" fill="#1e293b" stroke="#06b6d4" stroke-width="2" />
+                <circle cx="235" cy="108.5" r="4" fill="#e2e8f0" />
+              </g>
+
+              <!-- Real Front Wheel -->
+              <g id="realWheelFront">
+                <circle cx="405" cy="108.5" r="33.5" fill="#0f172a" stroke="#94a3b8" stroke-width="5" />
+                <circle cx="405" cy="108.5" r="18" fill="#1e293b" stroke="#06b6d4" stroke-width="2" />
+                <circle cx="405" cy="108.5" r="4" fill="#e2e8f0" />
+              </g>
+
+              <!-- Dimension annotations -->
+              <g id="svgAnnotations" font-family="JetBrains Mono" font-size="10">
+                <!-- Clearance arrow -->
+                <line id="clearanceLine" x1="320" y1="96" x2="320" y2="142" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3 2" />
+                <text id="clearanceText" x="326" y="124" fill="#34d399">24 mm</text>
+                <!-- Wheel diameter label -->
+                <text id="wheelDiaSvgText" x="115" y="112" fill="#e2e8f0" text-anchor="middle">Ø 67 mm</text>
+                <text x="115" y="126" fill="#eab308" text-anchor="middle" font-size="9" opacity="0.85">--- réf. 67 mm</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 4 ANIMATED TERRAIN CARDS                                  -->
+        <!-- ========================================================= -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
+              </svg>
+              Que puis-je faire ? &amp; Vitesse dans les différents milieux
+            </h2>
+            <span class="text-xs text-slate-400 hidden sm:inline">Animation proportionnelle à la vitesse réelle</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- CARD 1: FLAT FLOOR (Carrelage / Parquet) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-100">Sol plat (Carrelage / Parquet)</h3>
+                  <p class="text-[11px] text-slate-400">Faible résistance au roulement (Crr ≈ 0.025)</p>
+                </div>
+                <span id="badgeFlat" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Fluide</span>
+              </div>
+
+              <!-- Animated SVG Scene -->
+              <div class="rounded-xl bg-slate-950 border border-slate-800/80 overflow-hidden my-2">
+                <svg id="svgFlat" viewBox="0 0 320 96" class="w-full h-24 block">
+                  <!-- Tile background scrolling pattern -->
+                  <g id="flatGround" stroke="#334155" stroke-width="1.5">
+                    <line x1="0" y1="78" x2="320" y2="78" stroke="#475569" stroke-width="2" />
+                    <!-- Tiles generated by JS -->
+                  </g>
+                  <!-- Mini RC Car -->
+                  <g id="carFlat">
+                    <rect x="115" y="42" width="90" height="16" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+                    <rect x="132" y="34" width="44" height="8" rx="2" fill="#0f172a" stroke="#06b6d4" stroke-width="1" />
+                    <g id="flatWheel1" transform="translate(135, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#38bdf8" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#38bdf8" stroke-width="2" />
+                    </g>
+                    <g id="flatWheel2" transform="translate(185, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#38bdf8" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#38bdf8" stroke-width="2" />
+                    </g>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-3 gap-2 text-xs font-mono mt-1">
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Vitesse</div>
+                  <div class="text-white font-bold" id="flatSpeed">3.41 km/h</div>
+                  <div class="text-[10px] text-cyan-400" id="flatMs">0.95 m/s</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Conso / mot</div>
+                  <div class="text-white font-bold" id="flatCurrent">170 mA</div>
+                  <div class="text-[10px] text-slate-400" id="flatPower">8.2 W tot</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Charge mot.</div>
+                  <div class="text-emerald-400 font-bold" id="flatLoad">4%</div>
+                  <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                    <div id="flatLoadBar" class="h-full bg-emerald-400" style="width: 4%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 2: CARPET / RUG (Tapis / Moquette) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-100">Tapis / Moquette</h3>
+                  <p class="text-[11px] text-slate-400">Résistance moyenne (Crr ≈ 0.09)</p>
+                </div>
+                <span id="badgeCarpet" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Fluide</span>
+              </div>
+
+              <!-- Animated SVG Scene -->
+              <div class="rounded-xl bg-slate-950 border border-slate-800/80 overflow-hidden my-2">
+                <svg id="svgCarpet" viewBox="0 0 320 96" class="w-full h-24 block">
+                  <g id="carpetGround">
+                    <rect x="0" y="78" width="320" height="18" fill="#312e81" opacity="0.35" />
+                    <line x1="0" y1="78" x2="320" y2="78" stroke="#6366f1" stroke-width="2" />
+                    <!-- Carpet fibers generated by JS -->
+                  </g>
+                  <g id="carCarpet">
+                    <rect x="115" y="42" width="90" height="16" rx="4" fill="#1e293b" stroke="#818cf8" stroke-width="1.5" />
+                    <rect x="132" y="34" width="44" height="8" rx="2" fill="#0f172a" stroke="#818cf8" stroke-width="1" />
+                    <g id="carpetWheel1" transform="translate(135, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#818cf8" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#818cf8" stroke-width="2" />
+                    </g>
+                    <g id="carpetWheel2" transform="translate(185, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#818cf8" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#818cf8" stroke-width="2" />
+                    </g>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-3 gap-2 text-xs font-mono mt-1">
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Vitesse</div>
+                  <div class="text-white font-bold" id="carpetSpeed">3.05 km/h</div>
+                  <div class="text-[10px] text-cyan-400" id="carpetMs">0.85 m/s</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Conso / mot</div>
+                  <div class="text-white font-bold" id="carpetCurrent">245 mA</div>
+                  <div class="text-[10px] text-slate-400" id="carpetPower">11.8 W tot</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Charge mot.</div>
+                  <div class="text-emerald-400 font-bold" id="carpetLoad">14%</div>
+                  <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                    <div id="carpetLoadBar" class="h-full bg-emerald-400" style="width: 14%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 3: GRASS (Gazon ras vs Herbe moyenne) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-100">Herbe / Jardin</h3>
+                  <!-- Toggle Grass Height -->
+                  <div class="flex gap-1 mt-1">
+                    <button type="button" id="btnGrassShort" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                      Gazon ras (2 cm)
+                    </button>
+                    <button type="button" id="btnGrassTall" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-700 hover:text-slate-200">
+                      Herbe moyenne (5 cm)
+                    </button>
+                  </div>
+                </div>
+                <span id="badgeGrass" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">Fluide</span>
+              </div>
+
+              <!-- Animated SVG Scene -->
+              <div class="rounded-xl bg-slate-950 border border-slate-800/80 overflow-hidden my-2">
+                <svg id="svgGrass" viewBox="0 0 320 96" class="w-full h-24 block">
+                  <rect x="0" y="78" width="320" height="18" fill="#14532d" opacity="0.45" />
+                  <line x1="0" y1="78" x2="320" y2="78" stroke="#16a34a" stroke-width="2" />
+                  <g id="carGrass">
+                    <rect id="grassChassis" x="115" y="42" width="90" height="16" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.5" />
+                    <rect id="grassTop" x="132" y="34" width="44" height="8" rx="2" fill="#0f172a" stroke="#34d399" stroke-width="1" />
+                    <g id="grassWheel1" transform="translate(135, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#34d399" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#34d399" stroke-width="2" />
+                    </g>
+                    <g id="grassWheel2" transform="translate(185, 64)">
+                      <circle r="13" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                      <line x1="-9" y1="0" x2="9" y2="0" stroke="#34d399" stroke-width="2" />
+                      <line x1="0" y1="-9" x2="0" y2="9" stroke="#34d399" stroke-width="2" />
+                    </g>
+                  </g>
+                  <!-- Foreground grass blades drawn to scale -->
+                  <g id="grassBlades"></g>
+                </svg>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-3 gap-2 text-xs font-mono mt-1">
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Vitesse</div>
+                  <div class="text-white font-bold" id="grassSpeed">2.50 km/h</div>
+                  <div class="text-[10px] text-cyan-400" id="grassMs">0.69 m/s</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Conso / mot</div>
+                  <div class="text-white font-bold" id="grassCurrent">360 mA</div>
+                  <div class="text-[10px] text-slate-400" id="grassPower">17.3 W tot</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Charge mot.</div>
+                  <div class="text-emerald-400 font-bold" id="grassLoad">28%</div>
+                  <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                    <div id="grassLoadBar" class="h-full bg-emerald-400" style="width: 28%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 4: CLIMBING (Slope & Step Obstacle) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-100">Franchissement (Pente &amp; Marche)</h3>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span class="text-[11px] text-slate-400">Test pente:</span>
+                    <input type="range" id="slopeTestSlider" min="5" max="35" step="1" value="15" class="w-24" />
+                    <span class="text-xs font-mono font-bold text-amber-400" id="slopeTestVal">15° (27%)</span>
+                  </div>
+                </div>
+                <span id="badgeSlope" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">Fluide</span>
+              </div>
+
+              <!-- Animated SVG Scene: Tilted Ramp + Step Icon -->
+              <div class="rounded-xl bg-slate-950 border border-slate-800/80 overflow-hidden my-2">
+                <svg id="svgSlope" viewBox="0 0 320 96" class="w-full h-24 block">
+                  <!-- Ramp group rotated around (160, 72) -->
+                  <g id="slopeRampGroup" transform="rotate(-15, 160, 72)">
+                    <line x1="-20" y1="72" x2="340" y2="72" stroke="#f59e0b" stroke-width="2.5" />
+                    <g id="slopeGroundTicks"></g>
+                    <!-- Car on ramp -->
+                    <g id="carSlope">
+                      <rect x="115" y="38" width="84" height="15" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
+                      <rect x="130" y="30" width="40" height="8" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1" />
+                      <g id="slopeWheel1" transform="translate(133, 59)">
+                        <circle r="12" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                        <line x1="-8" y1="0" x2="8" y2="0" stroke="#f59e0b" stroke-width="2" />
+                        <line x1="0" y1="-8" x2="0" y2="8" stroke="#f59e0b" stroke-width="2" />
+                      </g>
+                      <g id="slopeWheel2" transform="translate(181, 59)">
+                        <circle r="12" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                        <line x1="-8" y1="0" x2="8" y2="0" stroke="#f59e0b" stroke-width="2" />
+                        <line x1="0" y1="-8" x2="0" y2="8" stroke="#f59e0b" stroke-width="2" />
+                      </g>
+                    </g>
+                  </g>
+                  <!-- Overlay badges for Max Slope & Max Step -->
+                  <g font-family="JetBrains Mono" font-size="9">
+                    <rect x="6" y="6" width="112" height="20" rx="4" fill="#0f172a" opacity="0.88" stroke="#334155" />
+                    <text x="12" y="19" fill="#fbbf24" id="svgMaxSlopeLabel">Max: 24° (45%)</text>
+                    <rect x="206" y="6" width="108" height="20" rx="4" fill="#0f172a" opacity="0.88" stroke="#334155" />
+                    <text x="212" y="19" fill="#38bdf8" id="svgMaxStepLabel">Marche: 14 mm</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-3 gap-2 text-xs font-mono mt-1">
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Vit. pente</div>
+                  <div class="text-white font-bold" id="slopeSpeed">2.10 km/h</div>
+                  <div class="text-[10px] text-cyan-400" id="slopeMs">0.58 m/s</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Conso / mot</div>
+                  <div class="text-white font-bold" id="slopeCurrent">580 mA</div>
+                  <div class="text-[10px] text-slate-400" id="slopePower">27.8 W tot</div>
+                </div>
+                <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800/80">
+                  <div class="text-[10px] text-slate-500">Charge mot.</div>
+                  <div class="text-amber-400 font-bold" id="slopeLoad">41%</div>
+                  <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                    <div id="slopeLoadBar" class="h-full bg-amber-400" style="width: 41%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- INTERACTIVE CHART: SPEED & MAX SLOPE VS WHEEL DIAMETER    -->
+        <!-- ========================================================= -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                </svg>
+                Impact du diamètre de roue (45 mm à 140 mm)
+              </h3>
+              <p class="text-xs text-slate-400">
+                Compromis entre vitesse sur plat, vitesse dans l'herbe et pente maximale franchissable.
+              </p>
+            </div>
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+              <span class="flex items-center gap-1.5 text-cyan-400">
+                <span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Plat (km/h)
+              </span>
+              <span class="flex items-center gap-1.5 text-emerald-400">
+                <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Herbe (km/h)
+              </span>
+              <span class="flex items-center gap-1.5 text-amber-400">
+                <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Pente max (°)
+              </span>
+              <span class="flex items-center gap-1.5 text-slate-300">
+                <span class="w-3 h-3 bg-emerald-500/20 border border-emerald-500/40 inline-block rounded-sm"></span> Zone optimale
+              </span>
+            </div>
+          </div>
+
+          <div class="relative w-full h-64 sm:h-72 rounded-xl bg-slate-950/90 border border-slate-800/80 p-2">
+            <canvas id="perfChartCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT: PHYSICS ENGINE, UI BINDINGS & ANIMATIONS      -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. MOTOR PRESETS DATABASE
+      // =========================================================
+      const MOTOR_PRESETS = {
+        ga25_282: {
+          name: 'GA25-370 12V (282 tr/min)',
+          shortName: 'GA25-370',
+          vNom: 12.0,
+          rpmNoLoad: 282,
+          torqueNomKgCm: 0.50,
+          torqueStallKgCm: 1.70,
+          iNoLoadMa: 120,
+          iNomMa: 450,
+          iStallMa: 1300
+        },
+        tt_yellow: {
+          name: 'Moteur TT Jaune 6V (1:48)',
+          shortName: 'TT Jaune',
+          vNom: 6.0,
+          rpmNoLoad: 200,
+          torqueNomKgCm: 0.20,
+          torqueStallKgCm: 0.80,
+          iNoLoadMa: 100,
+          iNomMa: 250,
+          iStallMa: 800
+        },
+        ga25_130: {
+          name: 'GA25-370 12V (130 tr/min)',
+          shortName: 'GA25-130',
+          vNom: 12.0,
+          rpmNoLoad: 130,
+          torqueNomKgCm: 1.10,
+          torqueStallKgCm: 3.60,
+          iNoLoadMa: 120,
+          iNomMa: 450,
+          iStallMa: 1300
+        },
+        ga25_620: {
+          name: 'GA25-370 12V (620 tr/min)',
+          shortName: 'GA25-620',
+          vNom: 12.0,
+          rpmNoLoad: 620,
+          torqueNomKgCm: 0.22,
+          torqueStallKgCm: 0.80,
+          iNoLoadMa: 120,
+          iNomMa: 450,
+          iStallMa: 1300
+        },
+        jgb37_330: {
+          name: 'JGB37-520 12V (330 tr/min)',
+          shortName: 'JGB37-520',
+          vNom: 12.0,
+          rpmNoLoad: 330,
+          torqueNomKgCm: 1.50,
+          torqueStallKgCm: 5.50,
+          iNoLoadMa: 150,
+          iNomMa: 700,
+          iStallMa: 2800
+        }
+      };
+
+      const G = 9.81; // m/s^2
+      const KGCM_TO_NM = 0.0980665;
+
+      // =========================================================
+      // 2. APPLICATION STATE
+      // =========================================================
+      const state = {
+        presetKey: 'ga25_282',
+        motor: { ...MOTOR_PRESETS.ga25_282 },
+        numMotors: 4,
+        voltage: 12.0,
+        wheelDiaMm: 67,
+        tireWidthMm: 26,
+        massKg: 1.6,
+        steering: 'skid', // 'skid' | 'ackermann'
+        grassMode: 'short', // 'short' (2cm) | 'tall' (5cm)
+        testSlopeDeg: 15
+      };
+
+      // Live animation speeds (m/s) for the 4 cards
+      const animState = {
+        flatMs: 0,
+        carpetMs: 0,
+        grassMs: 0,
+        slopeMs: 0,
+        offsets: { flat: 0, carpet: 0, grass: 0, slope: 0 },
+        angles: { flat: 0, carpet: 0, grass: 0, slope: 0 },
+        lastTime: performance.now()
+      };
+
+      // =========================================================
+      // 3. DOM ELEMENTS
+      // =========================================================
+      const el = {
+        motorPreset: document.getElementById('motorPreset'),
+        customMotorPanel: document.getElementById('customMotorPanel'),
+        customVnom: document.getElementById('customVnom'),
+        customRpm: document.getElementById('customRpm'),
+        customStallTorque: document.getElementById('customStallTorque'),
+        customNoLoadI: document.getElementById('customNoLoadI'),
+        customStallI: document.getElementById('customStallI'),
+
+        specRpm: document.getElementById('specRpm'),
+        specStallTorque: document.getElementById('specStallTorque'),
+        specStallCurrent: document.getElementById('specStallCurrent'),
+
+        btn2WD: document.getElementById('btn2WD'),
+        btn4WD: document.getElementById('btn4WD'),
+        voltageSlider: document.getElementById('voltageSlider'),
+        voltageVal: document.getElementById('voltageVal'),
+        voltageNote: document.getElementById('voltageNote'),
+        wheelDiaSlider: document.getElementById('wheelDiaSlider'),
+        wheelDiaVal: document.getElementById('wheelDiaVal'),
+        tireWidthSlider: document.getElementById('tireWidthSlider'),
+        tireWidthVal: document.getElementById('tireWidthVal'),
+        massSlider: document.getElementById('massSlider'),
+        massVal: document.getElementById('massVal'),
+        btnSkid: document.getElementById('btnSkid'),
+        btnAckermann: document.getElementById('btnAckermann'),
+        steeringHint: document.getElementById('steeringHint'),
+        btnReset: document.getElementById('btnReset'),
+        headerSummaryBadge: document.getElementById('headerSummaryBadge'),
+
+        // KPIs
+        kpiNoLoadSpeed: document.getElementById('kpiNoLoadSpeed'),
+        kpiFlatKmh: document.getElementById('kpiFlatKmh'),
+        kpiFlatMs: document.getElementById('kpiFlatMs'),
+        kpiSpeedDelta: document.getElementById('kpiSpeedDelta'),
+        kpiMotorCountLabel: document.getElementById('kpiMotorCountLabel'),
+        kpiTractionContN: document.getElementById('kpiTractionContN'),
+        kpiTractionContKg: document.getElementById('kpiTractionContKg'),
+        kpiTractionPeak: document.getElementById('kpiTractionPeak'),
+        kpiEffBadge: document.getElementById('kpiEffBadge'),
+        kpiPelecTotal: document.getElementById('kpiPelecTotal'),
+        kpiPmecaTotal: document.getElementById('kpiPmecaTotal'),
+        kpiEffBar: document.getElementById('kpiEffBar'),
+        kpiCurrentCruise: document.getElementById('kpiCurrentCruise'),
+        kpiCurrentPeak: document.getElementById('kpiCurrentPeak'),
+
+        // Schematic
+        schematicClearance: document.getElementById('schematicClearance'),
+        schematicMaxSlope: document.getElementById('schematicMaxSlope'),
+        schematicMaxStep: document.getElementById('schematicMaxStep'),
+        svgChassisGroup: document.getElementById('svgChassisGroup'),
+        realWheelRear: document.getElementById('realWheelRear'),
+        realWheelFront: document.getElementById('realWheelFront'),
+        clearanceLine: document.getElementById('clearanceLine'),
+        clearanceText: document.getElementById('clearanceText'),
+        wheelDiaSvgText: document.getElementById('wheelDiaSvgText'),
+
+        // Terrain Cards
+        btnGrassShort: document.getElementById('btnGrassShort'),
+        btnGrassTall: document.getElementById('btnGrassTall'),
+        slopeTestSlider: document.getElementById('slopeTestSlider'),
+        slopeTestVal: document.getElementById('slopeTestVal'),
+        slopeRampGroup: document.getElementById('slopeRampGroup'),
+        svgMaxSlopeLabel: document.getElementById('svgMaxSlopeLabel'),
+        svgMaxStepLabel: document.getElementById('svgMaxStepLabel'),
+
+        // Chart
+        perfChartCanvas: document.getElementById('perfChartCanvas')
+      };
+
+      // =========================================================
+      // 4. PHYSICS ENGINE
+      // =========================================================
+
+      /**
+       * Returns voltage-scaled motor parameters
+       */
+      function getScaledMotor(motor, voltage) {
+        const ratio = Math.max(0.1, voltage / motor.vNom);
+        const rpmNoLoad = motor.rpmNoLoad * ratio;
+        const omegaNoLoad = (rpmNoLoad * 2 * Math.PI) / 60; // rad/s
+        const torqueStallNm = motor.torqueStallKgCm * KGCM_TO_NM * ratio;
+        const torqueNomNm = (motor.torqueNomKgCm || motor.torqueStallKgCm * 0.3) * KGCM_TO_NM * ratio;
+        const iNoLoadA = (motor.iNoLoadMa / 1000) * (0.7 + 0.3 * ratio);
+        const iStallA = (motor.iStallMa / 1000) * ratio;
+
+        return {
+          ratio,
+          rpmNoLoad,
+          omegaNoLoad,
+          torqueStallNm,
+          torqueNomNm,
+          iNoLoadA,
+          iStallA
+        };
+      }
+
+      /**
+       * Calculates performance for a given terrain & wheel diameter
+       */
+      function evaluateTerrain(params, crrBase, slopeDeg, terrainType) {
+        const { motor, numMotors, voltage, wheelDiaMm, tireWidthMm, massKg } = params;
+        const m = getScaledMotor(motor, voltage);
+        const R = wheelDiaMm / 2000; // meters
+        const theta = (slopeDeg * Math.PI) / 180;
+
+        // Effective Crr adjusted by wheel diameter and tire width
+        let crr = crrBase;
+        if (terrainType === 'carpet') {
+          crr = crrBase * Math.pow(67 / wheelDiaMm, 0.35);
+        } else if (terrainType === 'grass_short') {
+          // Larger wheel rolls much easier over grass; wider tire reduces sinkage
+          crr = crrBase * Math.pow(67 / wheelDiaMm, 0.55) * (1 - (tireWidthMm - 26) * 0.004);
+        } else if (terrainType === 'grass_tall') {
+          // Tall grass (50mm): if clearance is very low, drag increases sharply
+          const clearanceMm = Math.max(8, wheelDiaMm * 0.36);
+          const dragFactor = clearanceMm < 35 ? 1 + (35 - clearanceMm) * 0.035 : 1.0;
+          crr = crrBase * Math.pow(67 / wheelDiaMm, 0.6) * dragFactor * (1 - (tireWidthMm - 26) * 0.005);
+        }
+        crr = Math.max(0.015, crr);
+
+        // Total resisting force (N)
+        const fRes = massKg * G * (crr * Math.cos(theta) + Math.sin(theta));
+        // Required torque per motor (N·m)
+        const torqueReq = (fRes * R) / numMotors;
+        // Load ratio (0 to 1+)
+        const loadRatio = torqueReq / m.torqueStallNm;
+
+        // Grip limit check on slope
+        const mu = numMotors === 4 ? 0.78 : 0.42;
+        const maxGripForce = massKg * G * Math.cos(theta) * mu;
+        const gripExceeded = fRes > maxGripForce && slopeDeg > 0;
+
+        let omega = 0;
+        let currentPerMotorA = m.iStallA;
+        let stalled = false;
+
+        if (loadRatio >= 0.98 || gripExceeded) {
+          stalled = true;
+          omega = 0;
+          currentPerMotorA = gripExceeded ? m.iNoLoadA + (m.iStallA - m.iNoLoadA) * Math.min(0.95, loadRatio) : m.iStallA;
+        } else {
+          omega = m.omegaNoLoad * (1 - loadRatio);
+          currentPerMotorA = m.iNoLoadA + (m.iStallA - m.iNoLoadA) * loadRatio;
+        }
+
+        const speedMs = omega * R;
+        const speedKmh = speedMs * 3.6;
+        const pElecPerMotor = voltage * currentPerMotorA;
+        const pElecTotal = pElecPerMotor * numMotors;
+        const pMecaPerMotor = stalled ? 0 : torqueReq * omega;
+        const pMecaTotal = pMecaPerMotor * numMotors;
+        const efficiencyPct = pElecTotal > 0 ? Math.min(85, (pMecaTotal / pElecTotal) * 100) : 0;
+
+        // Status classification
+        let status = 'Fluide';
+        if (stalled) {
+          status = 'Bloqué';
+        } else if (loadRatio > 0.55 || speedKmh < 0.8) {
+          status = 'Force / Lent';
+        }
+
+        return {
+          speedMs,
+          speedKmh,
+          currentPerMotorMa: currentPerMotorA * 1000,
+          currentTotalA: currentPerMotorA * numMotors,
+          pElecPerMotor,
+          pElecTotal,
+          pMecaTotal,
+          efficiencyPct,
+          loadPct: Math.min(100, Math.round(loadRatio * 100)),
+          stalled,
+          status
+        };
+      }
+
+      /**
+       * Computes max climbable slope (deg & %) and max step height (mm)
+       */
+      function computeClimbingLimits(params) {
+        const { motor, numMotors, voltage, wheelDiaMm, massKg } = params;
+        const m = getScaledMotor(motor, voltage);
+        const R = wheelDiaMm / 2000;
+        const crr = 0.035; // ramp surface
+        const mu = numMotors === 4 ? 0.78 : 0.42;
+
+        // Binary search / iterate angle from 0 to 50 deg
+        let maxDeg = 0;
+        for (let deg = 1; deg <= 50; deg += 0.5) {
+          const rad = (deg * Math.PI) / 180;
+          const fReq = massKg * G * (crr * Math.cos(rad) + Math.sin(rad));
+          const fMotorMax = (numMotors * m.torqueStallNm * 0.85) / R; // 85% stall usable
+          const fGripMax = massKg * G * Math.cos(rad) * mu;
+          if (fReq <= fMotorMax && fReq <= fGripMax) {
+            maxDeg = deg;
+          } else {
+            break;
+          }
+        }
+        const maxPct = Math.round(Math.tan((maxDeg * Math.PI) / 180) * 100);
+
+        // Max step obstacle height (mm)
+        // Geometric + torque limit: 4WD can climb up to ~38% of radius if torque allows, 2WD ~22%
+        const radiusMm = wheelDiaMm / 2;
+        const fPeakTotal = (numMotors * m.torqueStallNm) / R;
+        const torqueWeightRatio = fPeakTotal / (massKg * G);
+        const driveFactor = numMotors === 4 ? 0.42 : 0.22;
+        const stepMm = Math.round(
+          Math.min(radiusMm * driveFactor, radiusMm * 0.35 * Math.min(1.4, torqueWeightRatio))
+        );
+
+        return {
+          maxSlopeDeg: Math.round(maxDeg),
+          maxSlopePct: maxPct,
+          maxStepMm: Math.max(2, stepMm)
+        };
+      }
+
+      // =========================================================
+      // 5. UI UPDATE FUNCTIONS
+      // =========================================================
+
+      function setBadgeStyle(badgeEl, status) {
+        badgeEl.textContent = status;
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ';
+        if (status === 'Fluide') {
+          badgeEl.className += 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        } else if (status === 'Force / Lent') {
+          badgeEl.className += 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        } else {
+          badgeEl.className += 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+        }
+      }
+
+      function updateTerrainCard(prefix, res) {
+        const badge = document.getElementById('badge' + prefix);
+        setBadgeStyle(badge, res.status);
+
+        document.getElementById(prefix.toLowerCase() + 'Speed').textContent =
+          res.stalled ? '0.00 km/h' : res.speedKmh.toFixed(2) + ' km/h';
+        document.getElementById(prefix.toLowerCase() + 'Ms').textContent =
+          res.stalled ? '0.00 m/s' : res.speedMs.toFixed(2) + ' m/s';
+        document.getElementById(prefix.toLowerCase() + 'Current').textContent =
+          Math.round(res.currentPerMotorMa) + ' mA';
+        document.getElementById(prefix.toLowerCase() + 'Power').textContent =
+          res.pElecTotal.toFixed(1) + ' W tot';
+
+        const loadEl = document.getElementById(prefix.toLowerCase() + 'Load');
+        const barEl = document.getElementById(prefix.toLowerCase() + 'LoadBar');
+        loadEl.textContent = res.loadPct + '%';
+        barEl.style.width = res.loadPct + '%';
+
+        const colorClass =
+          res.loadPct > 75 ? 'text-rose-400' : res.loadPct > 45 ? 'text-amber-400' : 'text-emerald-400';
+        const barClass =
+          res.loadPct > 75 ? 'bg-rose-500' : res.loadPct > 45 ? 'bg-amber-400' : 'bg-emerald-400';
+        loadEl.className = 'font-bold ' + colorClass;
+        barEl.className = 'h-full transition-all duration-200 ' + barClass;
+      }
+
+      function updateSchematic(limits) {
+        const dia = state.wheelDiaMm;
+        const rPx = dia / 2; // 1 mm = 1 px in SVG viewBox (67mm -> r=33.5px)
+        const groundY = 142;
+        const wheelCy = groundY - rPx;
+
+        // Update real wheels
+        [el.realWheelRear, el.realWheelFront].forEach((g, idx) => {
+          const cx = idx === 0 ? 235 : 405;
+          const outer = g.children[0];
+          const rim = g.children[1];
+          const hub = g.children[2];
+          outer.setAttribute('cy', wheelCy);
+          outer.setAttribute('r', Math.max(16, rPx - 2.5));
+          rim.setAttribute('cy', wheelCy);
+          rim.setAttribute('r', Math.max(9, rPx * 0.54));
+          hub.setAttribute('cy', wheelCy);
+        });
+
+        // Move chassis vertically with wheel center
+        const deltaY = wheelCy - 108.5;
+        el.svgChassisGroup.setAttribute('transform', `translate(0, ${deltaY})`);
+
+        // Ground clearance (approximate: chassis bottom at y=96+deltaY)
+        const chassisBottomY = 96 + deltaY;
+        const clearanceMm = Math.max(6, Math.round(groundY - chassisBottomY));
+        el.schematicClearance.textContent = clearanceMm + ' mm';
+        el.schematicMaxSlope.textContent = `${limits.maxSlopeDeg}° (${limits.maxSlopePct}%)`;
+        el.schematicMaxStep.textContent = limits.maxStepMm + ' mm';
+
+        el.clearanceLine.setAttribute('y1', chassisBottomY);
+        el.clearanceText.setAttribute('y', (chassisBottomY + groundY) / 2 + 4);
+        el.clearanceText.textContent = clearanceMm + ' mm';
+        el.wheelDiaSvgText.textContent = `Ø ${dia} mm`;
+      }
+
+      function updateGrassVisualScale() {
+        // Draw grass blades scaled relative to wheel diameter
+        const container = document.getElementById('grassBlades');
+        container.innerHTML = '';
+        const grassMm = state.grassMode === 'short' ? 20 : 50;
+        // Wheel visual diameter in card SVG is 26px -> represents state.wheelDiaMm
+        const pxPerMm = 26 / state.wheelDiaMm;
+        const bladeHeightPx = Math.min(48, Math.max(6, grassMm * pxPerMm));
+
+        for (let x = 4; x < 320; x += 9) {
+          const h = bladeHeightPx * (0.75 + ((x * 17) % 10) * 0.04);
+          const lean = ((x % 3) - 1) * 4;
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x} 78 Q ${x + lean} ${78 - h * 0.6} ${x + lean * 1.4} ${78 - h}`);
+          path.setAttribute('stroke', state.grassMode === 'short' ? '#22c55e' : '#16a34a');
+          path.setAttribute('stroke-width', '1.8');
+          path.setAttribute('fill', 'none');
+          path.setAttribute('opacity', '0.85');
+          container.appendChild(path);
+        }
+      }
+
+      function updateAll() {
+        const mScaled = getScaledMotor(state.motor, state.voltage);
+        const R = state.wheelDiaMm / 2000;
+
+        // Header summary
+        el.headerSummaryBadge.textContent = `${state.numMotors}× ${state.motor.shortName || 'Perso'} • ${state.voltage.toFixed(1)}V • Ø${state.wheelDiaMm}mm`;
+
+        // Motor specs summary
+        el.specRpm.textContent = Math.round(mScaled.rpmNoLoad) + ' rpm';
+        el.specStallTorque.textContent = (mScaled.torqueStallNm / KGCM_TO_NM).toFixed(2) + ' kg·cm';
+        el.specStallCurrent.textContent = Math.round(mScaled.iStallA * 1000) + ' mA';
+
+        // Voltage note
+        const vPct = Math.round((state.voltage / state.motor.vNom) * 100);
+        el.voltageNote.textContent = `${vPct}% tension nominale`;
+        el.voltageNote.className =
+          vPct > 115 ? 'text-amber-400 font-semibold' : vPct < 75 ? 'text-rose-400' : 'text-slate-400';
+
+        // Steering hint
+        if (state.steering === 'skid') {
+          if (state.tireWidthMm > 32) {
+            el.steeringHint.textContent =
+              `Attention : pneus de ${state.tireWidthMm} mm en direction différentielle → fort ripage en virage (+30 à +50% de courant en rotation).`;
+            el.steeringHint.className =
+              'text-[11px] text-amber-300 leading-relaxed bg-amber-500/10 rounded-lg p-2.5 border border-amber-500/30';
+          } else {
+            el.steeringHint.textContent =
+              `Direction différentielle avec pneus de ${state.tireWidthMm} mm : bon compromis pour pivoter sans trop forcer sur les moteurs.`;
+            el.steeringHint.className =
+              'text-[11px] text-slate-400 leading-relaxed bg-slate-950/70 rounded-lg p-2.5 border border-slate-800/80';
+          }
+        } else {
+          el.steeringHint.textContent =
+            'Direction avant (Ackermann) : aucun ripage en virage, vous pouvez utiliser des pneus larges sans pénalité de courant.';
+          el.steeringHint.className =
+            'text-[11px] text-emerald-300/90 leading-relaxed bg-emerald-500/10 rounded-lg p-2.5 border border-emerald-500/30';
+        }
+
+        // Evaluate 4 Terrains
+        const resFlat = evaluateTerrain(state, 0.025, 0, 'flat');
+        const resCarpet = evaluateTerrain(state, 0.09, 0, 'carpet');
+        const grassCrr = state.grassMode === 'short' ? 0.16 : 0.28;
+        const grassType = state.grassMode === 'short' ? 'grass_short' : 'grass_tall';
+        const resGrass = evaluateTerrain(state, grassCrr, 0, grassType);
+        const resSlope = evaluateTerrain(state, 0.035, state.testSlopeDeg, 'flat');
+
+        const limits = computeClimbingLimits(state);
+
+        // Update KPI Banner
+        const noLoadKmh = mScaled.omegaNoLoad * R * 3.6;
+        el.kpiNoLoadSpeed.textContent = `Vide: ${noLoadKmh.toFixed(2)} km/h`;
+        el.kpiFlatKmh.textContent = resFlat.speedKmh.toFixed(2);
+        el.kpiFlatMs.textContent = `${resFlat.speedMs.toFixed(2)} m/s`;
+
+        // Compare vs 4x TT Yellow 6V on 67mm (~2.35 km/h flat)
+        const refFlatKmh = 2.35;
+        const deltaPct = Math.round(((resFlat.speedKmh - refFlatKmh) / refFlatKmh) * 100);
+        el.kpiSpeedDelta.textContent = `${deltaPct >= 0 ? '+' : ''}${deltaPct}% vs TT 67mm`;
+        el.kpiSpeedDelta.className = deltaPct >= 0 ? 'text-emerald-400' : 'text-amber-400';
+
+        // Traction forces
+        const fContN = (state.numMotors * mScaled.torqueNomNm) / R;
+        const fPeakN = (state.numMotors * mScaled.torqueStallNm) / R;
+        el.kpiMotorCountLabel.textContent = `${state.numMotors} moteurs`;
+        el.kpiTractionContN.textContent = fContN.toFixed(2);
+        el.kpiTractionContKg.textContent = `~${(fContN / G).toFixed(2)} kgf`;
+        el.kpiTractionPeak.textContent = `Pic: ${fPeakN.toFixed(1)} N (${(fPeakN / G).toFixed(1)} kgf)`;
+
+        // Power & Efficiency (Flat)
+        el.kpiPelecTotal.textContent = resFlat.pElecTotal.toFixed(1);
+        el.kpiPmecaTotal.textContent = resFlat.pMecaTotal.toFixed(1);
+        el.kpiEffBadge.textContent = `Rend. ${Math.round(resFlat.efficiencyPct)}%`;
+        el.kpiEffBar.style.width = `${Math.min(100, Math.round(resFlat.efficiencyPct))}%`;
+        el.kpiCurrentCruise.textContent = `${Math.round(resFlat.currentPerMotorMa)} mA/mot (${resFlat.currentTotalA.toFixed(2)} A tot)`;
+        const stallTotalA = mScaled.iStallA * state.numMotors;
+        el.kpiCurrentPeak.textContent = `Blocage: ${stallTotalA.toFixed(1)} A`;
+
+        // Update Schematic
+        updateSchematic(limits);
+
+        // Update Terrain Cards
+        updateTerrainCard('Flat', resFlat);
+        updateTerrainCard('Carpet', resCarpet);
+        updateTerrainCard('Grass', resGrass);
+        updateTerrainCard('Slope', resSlope);
+
+        // Update Slope SVG tilt & labels
+        el.slopeRampGroup.setAttribute('transform', `rotate(${-state.testSlopeDeg}, 160, 72)`);
+        const slopePct = Math.round(Math.tan((state.testSlopeDeg * Math.PI) / 180) * 100);
+        el.slopeTestVal.textContent = `${state.testSlopeDeg}° (${slopePct}%)`;
+        el.svgMaxSlopeLabel.textContent = `Max: ${limits.maxSlopeDeg}° (${limits.maxSlopePct}%)`;
+        el.svgMaxStepLabel.textContent = `Marche: ${limits.maxStepMm} mm`;
+
+        // Update Grass visual blades
+        updateGrassVisualScale();
+
+        // Update animation velocities
+        animState.flatMs = resFlat.stalled ? 0 : resFlat.speedMs;
+        animState.carpetMs = resCarpet.stalled ? 0 : resCarpet.speedMs;
+        animState.grassMs = resGrass.stalled ? 0 : resGrass.speedMs;
+        animState.slopeMs = resSlope.stalled ? 0 : resSlope.speedMs;
+
+        // Redraw Chart
+        drawChart();
+      }
+
+      // =========================================================
+      // 6. INTERACTIVE CANVAS CHART
+      // =========================================================
+      function drawChart() {
+        const canvas = el.perfChartCanvas;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        const pad = { top: 20, right: 44, bottom: 32, left: 44 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Sample data from 45mm to 140mm
+        const minDia = 45;
+        const maxDia = 140;
+        const points = [];
+        let maxSpeed = 6; // minimum y-axis scale for km/h
+        const maxSlopeScale = 45; // degrees
+
+        const grassCrr = state.grassMode === 'short' ? 0.16 : 0.28;
+        const grassType = state.grassMode === 'short' ? 'grass_short' : 'grass_tall';
+
+        for (let d = minDia; d <= maxDia; d += 2.5) {
+          const p = { ...state, wheelDiaMm: d };
+          const flat = evaluateTerrain(p, 0.025, 0, 'flat');
+          const grass = evaluateTerrain(p, grassCrr, 0, grassType);
+          const lim = computeClimbingLimits(p);
+          if (flat.speedKmh > maxSpeed) maxSpeed = Math.ceil(flat.speedKmh + 1);
+          points.push({
+            d,
+            flatKmh: flat.speedKmh,
+            grassKmh: grass.speedKmh,
+            maxSlope: lim.maxSlopeDeg
+          });
+        }
+
+        const xOf = (d) => pad.left + ((d - minDia) / (maxDia - minDia)) * plotW;
+        const ySpeed = (v) => pad.top + plotH - (v / maxSpeed) * plotH;
+        const ySlope = (deg) => pad.top + plotH - (Math.min(maxSlopeScale, deg) / maxSlopeScale) * plotH;
+
+        // 1. Sweet spot shaded zone (85mm - 100mm)
+        const sx1 = xOf(85);
+        const sx2 = xOf(100);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx.fillRect(sx1, pad.top, sx2 - sx1, plotH);
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx1, pad.top);
+        ctx.lineTo(sx1, pad.top + plotH);
+        ctx.moveTo(sx2, pad.top);
+        ctx.lineTo(sx2, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Sweet spot label
+        ctx.fillStyle = '#34d399';
+        ctx.font = '600 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('OPTIMAL', (sx1 + sx2) / 2, pad.top + 12);
+
+        // 2. Horizontal grid lines & Y-axes
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        ctx.font = '10px JetBrains Mono, monospace';
+        const steps = 4;
+        for (let i = 0; i <= steps; i++) {
+          const y = pad.top + (plotH / steps) * i;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+
+          // Left Y-axis (km/h)
+          const spdVal = (maxSpeed * (1 - i / steps)).toFixed(1);
+          ctx.fillStyle = '#38bdf8';
+          ctx.textAlign = 'right';
+          ctx.fillText(spdVal, pad.left - 6, y + 3);
+
+          // Right Y-axis (deg)
+          const degVal = Math.round(maxSlopeScale * (1 - i / steps)) + '°';
+          ctx.fillStyle = '#fbbf24';
+          ctx.textAlign = 'left';
+          ctx.fillText(degVal, pad.left + plotW + 6, y + 3);
+        }
+
+        // X-axis ticks
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        [50, 67, 85, 100, 120, 140].forEach((d) => {
+          const x = xOf(d);
+          ctx.fillText(d + 'mm', x, H - 10);
+        });
+
+        // Axis titles
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'left';
+        ctx.fillText('km/h', 4, 12);
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'right';
+        ctx.fillText('Pente °', W - 4, 12);
+
+        // 3. Draw curves
+        function drawLine(getter, yFn, color) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          points.forEach((pt, idx) => {
+            const x = xOf(pt.d);
+            const y = yFn(getter(pt));
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+
+        drawLine((p) => p.flatKmh, ySpeed, '#22d3ee');
+        drawLine((p) => p.grassKmh, ySpeed, '#34d399');
+        drawLine((p) => p.maxSlope, ySlope, '#fbbf24');
+
+        // 4. Current wheel diameter vertical marker
+        const curX = xOf(state.wheelDiaMm);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(curX, pad.top);
+        ctx.lineTo(curX, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Marker badge
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.roundRect(curX - 22, pad.top + plotH - 20, 44, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = '#082f49';
+        ctx.font = 'bold 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.wheelDiaMm + 'mm', curX, pad.top + plotH - 9);
+      }
+
+      // =========================================================
+      // 7. SVG ANIMATION LOOP
+      // =========================================================
+      function initGroundDecorations() {
+        // Flat floor tiles
+        const flatG = document.getElementById('flatGround');
+        for (let i = 0; i < 14; i++) {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', i * 30);
+          line.setAttribute('y1', '78');
+          line.setAttribute('x2', i * 30 - 12);
+          line.setAttribute('y2', '96');
+          line.setAttribute('class', 'flat-tick');
+          flatG.appendChild(line);
+        }
+
+        // Carpet fibers
+        const carpetG = document.getElementById('carpetGround');
+        for (let i = 0; i < 40; i++) {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', i * 9);
+          line.setAttribute('y1', '78');
+          line.setAttribute('x2', i * 9 + 2);
+          line.setAttribute('y2', '73');
+          line.setAttribute('stroke', '#818cf8');
+          line.setAttribute('stroke-width', '1.5');
+          line.setAttribute('class', 'carpet-tick');
+          carpetG.appendChild(line);
+        }
+
+        // Slope ramp ticks
+        const slopeG = document.getElementById('slopeGroundTicks');
+        for (let i = 0; i < 16; i++) {
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', i * 26 - 20);
+          line.setAttribute('y1', '72');
+          line.setAttribute('x2', i * 26 - 26);
+          line.setAttribute('y2', '82');
+          line.setAttribute('stroke', '#b45309');
+          line.setAttribute('stroke-width', '1.5');
+          line.setAttribute('class', 'slope-tick');
+          slopeG.appendChild(line);
+        }
+      }
+
+      function animateLoop(now) {
+        const dt = Math.min(0.05, (now - animState.lastTime) / 1000);
+        animState.lastTime = now;
+
+        const pxPerMeter = 65; // visual speed scaling
+
+        // Rotate wheels & scroll ground for each scene
+        const scenes = [
+          { key: 'flat', speed: animState.flatMs, w1: 'flatWheel1', w2: 'flatWheel2', cx1: 135, cx2: 185, cy: 64, tickClass: '.flat-tick', spacing: 30, count: 14 },
+          { key: 'carpet', speed: animState.carpetMs, w1: 'carpetWheel1', w2: 'carpetWheel2', cx1: 135, cx2: 185, cy: 64, tickClass: '.carpet-tick', spacing: 9, count: 40 },
+          { key: 'grass', speed: animState.grassMs, w1: 'grassWheel1', w2: 'grassWheel2', cx1: 135, cx2: 185, cy: 64, tickClass: null },
+          { key: 'slope', speed: animState.slopeMs, w1: 'slopeWheel1', w2: 'slopeWheel2', cx1: 133, cx2: 181, cy: 59, tickClass: '.slope-tick', spacing: 26, count: 16 }
+        ];
+
+        scenes.forEach((s) => {
+          const distPx = s.speed * pxPerMeter * dt;
+          animState.offsets[s.key] = (animState.offsets[s.key] + distPx) % (s.spacing || 30);
+          animState.angles[s.key] = (animState.angles[s.key] + distPx * 4.5) % 360;
+
+          const w1 = document.getElementById(s.w1);
+          const w2 = document.getElementById(s.w2);
+          if (w1 && w2) {
+            w1.setAttribute('transform', `translate(${s.cx1}, ${s.cy}) rotate(${animState.angles[s.key]})`);
+            w2.setAttribute('transform', `translate(${s.cx2}, ${s.cy}) rotate(${animState.angles[s.key]})`);
+          }
+
+          if (s.tickClass) {
+            const ticks = document.querySelectorAll(s.tickClass);
+            const off = animState.offsets[s.key];
+            ticks.forEach((t, idx) => {
+              const x = idx * s.spacing - off;
+              t.setAttribute('x1', x);
+              t.setAttribute('x2', s.key === 'carpet' ? x + 2 : x - 8);
+            });
+          }
+        });
+
+        requestAnimationFrame(animateLoop);
+      }
+
+      // =========================================================
+      // 8. EVENT LISTENERS
+      // =========================================================
+      el.motorPreset.addEventListener('change', (e) => {
+        const key = e.target.value;
+        state.presetKey = key;
+        if (key === 'custom') {
+          el.customMotorPanel.classList.remove('hidden');
+          readCustomMotor();
+        } else {
+          el.customMotorPanel.classList.add('hidden');
+          state.motor = { ...MOTOR_PRESETS[key] };
+          state.voltage = state.motor.vNom;
+          el.voltageSlider.value = state.voltage;
+          el.voltageVal.textContent = state.voltage.toFixed(1) + ' V';
+        }
+        updateAll();
+      });
+
+      function readCustomMotor() {
+        const vNom = Math.max(3, parseFloat(el.customVnom.value) || 12);
+        const rpm = Math.max(10, parseFloat(el.customRpm.value) || 282);
+        const stallT = Math.max(0.1, parseFloat(el.customStallTorque.value) || 1.7);
+        const iNoLoad = Math.max(10, parseFloat(el.customNoLoadI.value) || 120);
+        const iStall = Math.max(iNoLoad + 50, parseFloat(el.customStallI.value) || 1300);
+
+        state.motor = {
+          name: 'Moteur Personnalisé',
+          shortName: 'Perso',
+          vNom,
+          rpmNoLoad: rpm,
+          torqueNomKgCm: stallT * 0.3,
+          torqueStallKgCm: stallT,
+          iNoLoadMa: iNoLoad,
+          iNomMa: iNoLoad + (iStall - iNoLoad) * 0.3,
+          iStallMa: iStall
+        };
+      }
+
+      [el.customVnom, el.customRpm, el.customStallTorque, el.customNoLoadI, el.customStallI].forEach((inp) => {
+        inp.addEventListener('input', () => {
+          if (state.presetKey === 'custom') {
+            readCustomMotor();
+            updateAll();
+          }
+        });
+      });
+
+      // 2WD / 4WD toggles
+      function setDriveMode(n) {
+        state.numMotors = n;
+        const active = 'py-2 px-3 rounded-xl text-xs font-semibold border transition-all bg-cyan-500/15 border-cyan-500 text-cyan-300 shadow-sm shadow-cyan-500/20';
+        const inactive = 'py-2 px-3 rounded-xl text-xs font-semibold border transition-all bg-slate-950 border-slate-700 text-slate-400 hover:text-slate-200';
+        el.btn2WD.className = n === 2 ? active : inactive;
+        el.btn4WD.className = n === 4 ? active : inactive;
+        updateAll();
+      }
+      el.btn2WD.addEventListener('click', () => setDriveMode(2));
+      el.btn4WD.addEventListener('click', () => setDriveMode(4));
+
+      // Sliders
+      el.voltageSlider.addEventListener('input', (e) => {
+        state.voltage = parseFloat(e.target.value);
+        el.voltageVal.textContent = state.voltage.toFixed(1) + ' V';
+        updateAll();
+      });
+
+      function setWheelDia(d) {
+        state.wheelDiaMm = d;
+        el.wheelDiaSlider.value = d;
+        el.wheelDiaVal.textContent = d + ' mm';
+        document.querySelectorAll('.dia-preset').forEach((btn) => {
+          const isMatch = parseInt(btn.dataset.dia, 10) === d;
+          btn.className = isMatch
+            ? 'dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-cyan-500/60 bg-cyan-500/15 text-cyan-300 transition'
+            : 'dia-preset px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/60 transition';
+        });
+        updateAll();
+      }
+      el.wheelDiaSlider.addEventListener('input', (e) => setWheelDia(parseInt(e.target.value, 10)));
+      document.querySelectorAll('.dia-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setWheelDia(parseInt(btn.dataset.dia, 10)));
+      });
+
+      el.tireWidthSlider.addEventListener('input', (e) => {
+        state.tireWidthMm = parseInt(e.target.value, 10);
+        el.tireWidthVal.textContent = state.tireWidthMm + ' mm';
+        updateAll();
+      });
+
+      el.massSlider.addEventListener('input', (e) => {
+        state.massKg = parseFloat(e.target.value);
+        el.massVal.textContent = state.massKg.toFixed(2) + ' kg';
+        updateAll();
+      });
+
+      // Steering toggles
+      function setSteering(mode) {
+        state.steering = mode;
+        const active = 'py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all bg-cyan-500/15 border-cyan-500 text-cyan-300';
+        const inactive = 'py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all bg-slate-950 border-slate-700 text-slate-400 hover:text-slate-200';
+        el.btnSkid.className = mode === 'skid' ? active : inactive;
+        el.btnAckermann.className = mode === 'ackermann' ? active : inactive;
+        updateAll();
+      }
+      el.btnSkid.addEventListener('click', () => setSteering('skid'));
+      el.btnAckermann.addEventListener('click', () => setSteering('ackermann'));
+
+      // Grass toggles
+      function setGrassMode(mode) {
+        state.grassMode = mode;
+        const active = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        const inactive = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-700 hover:text-slate-200';
+        el.btnGrassShort.className = mode === 'short' ? active : inactive;
+        el.btnGrassTall.className = mode === 'tall' ? active : inactive;
+        updateAll();
+      }
+      el.btnGrassShort.addEventListener('click', () => setGrassMode('short'));
+      el.btnGrassTall.addEventListener('click', () => setGrassMode('tall'));
+
+      // Slope test slider
+      el.slopeTestSlider.addEventListener('input', (e) => {
+        state.testSlopeDeg = parseInt(e.target.value, 10);
+        updateAll();
+      });
+
+      // Reset button
+      el.btnReset.addEventListener('click', () => {
+        el.motorPreset.value = 'ga25_282';
+        state.presetKey = 'ga25_282';
+        el.customMotorPanel.classList.add('hidden');
+        state.motor = { ...MOTOR_PRESETS.ga25_282 };
+        state.voltage = 12.0;
+        el.voltageSlider.value = 12.0;
+        el.voltageVal.textContent = '12.0 V';
+        state.tireWidthMm = 26;
+        el.tireWidthSlider.value = 26;
+        el.tireWidthVal.textContent = '26 mm';
+        state.massKg = 1.6;
+        el.massSlider.value = 1.6;
+        el.massVal.textContent = '1.60 kg';
+        state.testSlopeDeg = 15;
+        el.slopeTestSlider.value = 15;
+        setDriveMode(4);
+        setSteering('skid');
+        setGrassMode('short');
+        setWheelDia(67);
+      });
+
+      // Resize listener for responsive canvas chart
+      window.addEventListener('resize', () => drawChart());
+
+      function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        const isServed = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (!isServed) return;
+
+        navigator.serviceWorker.register('./sw.js').catch((error) => {
+          console.warn('Echec enregistrement service worker:', error);
+        });
+      }
+
+      // =========================================================
+      // 9. INITIALIZATION
+      // =========================================================
+      window.onload = function () {
+        initGroundDecorations();
+        updateAll();
+        requestAnimationFrame(animateLoop);
+        registerServiceWorker();
+      };
+    })();
+  </script>
+</body>
+</html>

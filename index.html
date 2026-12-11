@@ -163,6 +163,12 @@
       color: #a78bfa;
     }
 
+    .icon-rover {
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      color: #fb7185;
+    }
+
     .tag {
       font-size: 11px;
       font-weight: 600;
@@ -203,6 +209,7 @@
     .card-pac .cta { color: #38bdf8; }
     .card-jauge .cta { color: #fbbf24; }
     .card-ssd .cta { color: #a78bfa; }
+    .card-rover .cta { color: #fb7185; }
 
     .path {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -240,7 +247,7 @@
     <h1>Boîte à outils web</h1>
     <p class="subtitle">
       Accès direct aux différents utilitaires hébergés sur ce dépôt : calcul DPE 3CL,
-      performances de pompe à chaleur, création de fonds de jauge et durée de vie SSD.
+      performances de pompe à chaleur, création de fonds de jauge, durée de vie SSD et rover RC.
     </p>
 
     <section class="grid" aria-label="Liste des outils">
@@ -337,12 +344,36 @@
           <span class="cta">Ouvrir l’outil <span class="arrow">→</span></span>
         </div>
       </a>
+
+      <!-- 5. Simulateur Rover RC -->
+      <a class="card card-rover" href="./rover/">
+        <div class="card-top">
+          <div class="icon-box icon-rover" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7" cy="17" r="3" />
+              <circle cx="17" cy="17" r="3" />
+              <path d="M5 17H3v-5l2-4h10l3 4h3v5h-2" />
+              <path d="M10 17h4" />
+            </svg>
+          </div>
+          <span class="tag">Robotique RC · PWA</span>
+        </div>
+        <h2>Simulateur roue de rover</h2>
+        <p>
+          Calculateur physique de motorisation et franchissement RC : vitesse, couple,
+          puissance électrique/mécanique et simulation animée par milieu.
+        </p>
+        <div class="card-footer">
+          <span class="path">/rover/</span>
+          <span class="cta">Ouvrir l’outil <span class="arrow">→</span></span>
+        </div>
+      </a>
     </section>
   </main>
 
   <footer>
     <span>Maxime Blanchard · Outils statiques GitHub Pages</span>
-    <span>4 PWA indépendantes · hors-ligne &amp; sans backend</span>
+    <span>5 PWA indépendantes · hors-ligne &amp; sans backend</span>
   </footer>
 
   <script src="./sw-cleanup.js" defer></script>
