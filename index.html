@@ -157,6 +157,12 @@
       color: #fbbf24;
     }
 
+    .icon-ssd {
+      background: rgba(167, 139, 250, 0.14);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      color: #a78bfa;
+    }
+
     .tag {
       font-size: 11px;
       font-weight: 600;
@@ -196,6 +202,7 @@
     .card-dpe .cta { color: #34d399; }
     .card-pac .cta { color: #38bdf8; }
     .card-jauge .cta { color: #fbbf24; }
+    .card-ssd .cta { color: #a78bfa; }
 
     .path {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -233,7 +240,7 @@
     <h1>Boîte à outils web</h1>
     <p class="subtitle">
       Accès direct aux différents utilitaires hébergés sur ce dépôt : calcul DPE 3CL,
-      performances de pompe à chaleur et création de fonds de jauge.
+      performances de pompe à chaleur, création de fonds de jauge et durée de vie SSD.
     </p>
 
     <section class="grid" aria-label="Liste des outils">
@@ -305,12 +312,37 @@
           <span class="cta">Ouvrir l’outil <span class="arrow">→</span></span>
         </div>
       </a>
+
+      <!-- 4. Simulateur SSD -->
+      <a class="card card-ssd" href="./ssd/">
+        <div class="card-top">
+          <div class="icon-box icon-ssd" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="M6 12h.01" />
+              <path d="M10 12h.01" />
+              <path d="M14 12h4" />
+              <path d="M6 16h12" />
+            </svg>
+          </div>
+          <span class="tag">Homelab · PWA</span>
+        </div>
+        <h2>Simulateur durée de vie SSD</h2>
+        <p>
+          Estimation de l’amplification d’écriture (WAF) et de la longévité NAND selon
+          la capacité, le remplissage, le cache DRAM et le profil de charge Proxmox.
+        </p>
+        <div class="card-footer">
+          <span class="path">/ssd/</span>
+          <span class="cta">Ouvrir l’outil <span class="arrow">→</span></span>
+        </div>
+      </a>
     </section>
   </main>
 
   <footer>
     <span>Maxime Blanchard · Outils statiques GitHub Pages</span>
-    <span>3 PWA indépendantes · hors-ligne &amp; sans backend</span>
+    <span>4 PWA indépendantes · hors-ligne &amp; sans backend</span>
   </footer>
 
   <script src="./sw-cleanup.js" defer></script>

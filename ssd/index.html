@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b14">
+    <title>Simulateur de Durée de Vie SSD — Homelab & Proxmox</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Durée SSD">
+    <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            925: '#0c1220',
+                            950: '#070b14',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #070b14;
+            color: #e2e8f0;
+        }
+        /* Style personnalisé pour les sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #1e293b;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 3px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            margin-top: -6px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+        input[type="range"]::-moz-range-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #1e293b;
+        }
+        input[type="range"]::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 3px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+        /* Slider danger (remplissage > 85%) */
+        input[type="range"].slider-danger::-webkit-slider-thumb {
+            background: #f43f5e;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
+        }
+        input[type="range"].slider-danger::-moz-range-thumb {
+            background: #f43f5e;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Conteneur principal -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+        <!-- En-tête -->
+        <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-slate-800/80 pb-6">
+            <div>
+                <div class="flex flex-wrap items-center gap-2.5 mb-3">
+                    <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 text-slate-300 hover:text-white hover:border-slate-600 text-xs font-medium transition-colors">
+                        <span>←</span>
+                        <span>Outils</span>
+                    </a>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-semibold tracking-wide uppercase">
+                        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                        Homelab & Proxmox
+                    </div>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    Simulateur de Durée de Vie SSD
+                </h1>
+                <p class="text-slate-400 text-sm sm:text-base mt-1.5 max-w-2xl">
+                    Estimez l'amplification d'écriture (WAF) et la longévité théorique de la mémoire NAND selon la capacité, le taux de remplissage, le cache DRAM et votre profil de charge.
+                </p>
+            </div>
+        </header>
+
+        <!-- Pré-réglages rapides -->
+        <section class="mb-8">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pré-réglages rapides</h2>
+                <span class="text-xs text-slate-500 hidden sm:inline">Cliquez pour charger une configuration type</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="presets-container">
+                <button type="button" data-preset="fa100_1t" class="preset-btn text-left p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/80 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-sm text-slate-100 group-hover:text-sky-300 transition-colors">Acer FA100 1 To</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-medium">Proxmox</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">1 To • TLC • HMB • 70% • 10 To/an</p>
+                </button>
+
+                <button type="button" data-preset="fa100_512" class="preset-btn text-left p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/50 hover:bg-slate-800/80 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-sm text-slate-100 group-hover:text-rose-300 transition-colors">Acer FA100 512 Go</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 font-medium">Serré</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">512 Go • TLC • HMB • 90% • 10 To/an</p>
+                </button>
+
+                <button type="button" data-preset="kc3000_1t" class="preset-btn text-left p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/80 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-sm text-slate-100 group-hover:text-sky-300 transition-colors">Kingston KC3000 1 To</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-400 font-medium">DRAM</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">1 To • TLC • DRAM • 70% • 10 To/an</p>
+                </button>
+
+                <button type="button" data-preset="pny_2t" class="preset-btn text-left p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/80 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-sm text-slate-100 group-hover:text-sky-300 transition-colors">PNY 2 To</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-medium">InfluxDB</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">2 To • TLC • HMB • 20% • 2.5 To/an</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- Grille principale : Paramètres à gauche, Résultats à droite -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- COLONNE GAUCHE : Contrôles -->
+            <div class="lg:col-span-6 space-y-5 bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-xl">
+                <h2 class="text-base font-bold text-white flex items-center gap-2 pb-2 border-b border-slate-800">
+                    <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                    </svg>
+                    Paramètres du disque et de la charge
+                </h2>
+
+                <!-- 1. Capacité -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Capacité du SSD</label>
+                    <div class="grid grid-cols-5 gap-2" id="capacity-buttons">
+                        <button type="button" data-cap="240" class="cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all">240 Go</button>
+                        <button type="button" data-cap="512" class="cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all">512 Go</button>
+                        <button type="button" data-cap="1000" class="cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all">1 To</button>
+                        <button type="button" data-cap="2000" class="cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all">2 To</button>
+                        <button type="button" data-cap="4000" class="cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all">4 To</button>
+                    </div>
+                </div>
+
+                <!-- 2. Type NAND + TBW manuel -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Mémoire NAND</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-nand="tlc" class="nand-btn py-2.5 px-3 rounded-xl text-sm font-semibold border transition-all">
+                                3D TLC
+                                <span class="block text-[10px] font-normal opacity-75">~600 TBW/To</span>
+                            </button>
+                            <button type="button" data-nand="qlc" class="nand-btn py-2.5 px-3 rounded-xl text-sm font-semibold border transition-all">
+                                3D QLC
+                                <span class="block text-[10px] font-normal opacity-75">~240 TBW/To</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="manual-tbw" class="block text-sm font-medium text-slate-300">TBW constructeur</label>
+                            <button type="button" id="reset-tbw-btn" class="text-[11px] text-sky-400 hover:text-sky-300 hidden">Auto</button>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="manual-tbw" min="20" max="10000" step="10" placeholder="Auto"
+                                class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">To</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1" id="tbw-hint">Estimé automatiquement selon la NAND</p>
+                    </div>
+                </div>
+
+                <!-- 3. Cache DRAM -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Architecture de cache</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950/80 rounded-xl border border-slate-800">
+                        <button type="button" id="btn-dram-yes" class="dram-btn py-2 px-3 rounded-lg text-sm font-semibold transition-all">
+                            Avec cache DRAM
+                        </button>
+                        <button type="button" id="btn-dram-no" class="dram-btn py-2 px-3 rounded-lg text-sm font-semibold transition-all">
+                            Sans DRAM (HMB)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Profil d'utilisation -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Profil de fichiers / Utilisation</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button type="button" data-profile="large" class="profile-btn p-3 rounded-xl text-left border transition-all">
+                            <div class="text-sm font-semibold">Gros fichiers</div>
+                            <div class="text-[11px] opacity-75 mt-0.5">Médias, sauvegardes, séquentiel</div>
+                        </button>
+                        <button type="button" data-profile="mixed" class="profile-btn p-3 rounded-xl text-left border transition-all">
+                            <div class="text-sm font-semibold">Usage mixte</div>
+                            <div class="text-[11px] opacity-75 mt-0.5">Bureau, InfluxDB, stockage polyvalent</div>
+                        </button>
+                        <button type="button" data-profile="small" class="profile-btn p-3 rounded-xl text-left border transition-all">
+                            <div class="text-sm font-semibold">Petits fichiers</div>
+                            <div class="text-[11px] opacity-75 mt-0.5">Proxmox, VM, Docker, logs, BDD</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Volume écrit par an -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="volume-slider" class="text-sm font-medium text-slate-300">Volume écrit par l'hôte</label>
+                        <div class="text-right">
+                            <span id="volume-display" class="text-base font-bold text-sky-400">10 To/an</span>
+                            <span id="volume-daily" class="text-xs text-slate-400 ml-1.5">(~27,4 Go/jour)</span>
+                        </div>
+                    </div>
+                    <input type="range" id="volume-slider" min="1" max="100" step="0.5" value="10" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                        <span>1 To/an</span>
+                        <span>25 To/an</span>
+                        <span>50 To/an</span>
+                        <span>100 To/an</span>
+                    </div>
+                </div>
+
+                <!-- 6. Taux de remplissage -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="fill-slider" class="text-sm font-medium text-slate-300">Taux de remplissage du disque</label>
+                        <div class="text-right">
+                            <span id="fill-display" class="text-base font-bold text-sky-400">70 %</span>
+                            <span id="free-space-inline" class="text-xs text-slate-400 ml-1.5">(300 Go libres)</span>
+                        </div>
+                    </div>
+                    <input type="range" id="fill-slider" min="10" max="95" step="1" value="70" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                        <span>10 % (Vide)</span>
+                        <span>50 %</span>
+                        <span>75 %</span>
+                        <span class="text-rose-400 font-medium">95 % (Saturé)</span>
+                    </div>
+                    <!-- Avertissement remplissage > 85% -->
+                    <div id="fill-warning" class="hidden mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <span><strong>Zone critique (&gt; 85 %) :</strong> Le <em>garbage collection</em> manque d'espace libre, ce qui fait exploser le WAF et provoque des pics de latence (<code>IO delay</code>).</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- COLONNE DROITE : Résultats, Graphique et Conseils -->
+            <div class="lg:col-span-6 space-y-5">
+
+                <!-- Carte de résultat principal -->
+                <div id="result-card" class="rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-emerald-500/30 shadow-xl relative overflow-hidden">
+                    <div id="result-glow" class="absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl opacity-20 bg-emerald-500 pointer-events-none transition-colors duration-300"></div>
+
+                    <div class="flex items-start justify-between gap-4 relative z-10">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Durée de vie théorique (NAND)</p>
+                            <div class="flex items-baseline gap-2.5 mt-2">
+                                <span id="lifespan-value" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-400">11,3</span>
+                                <span id="lifespan-unit" class="text-xl font-bold text-slate-300">ans</span>
+                            </div>
+                        </div>
+                        <div id="status-badge" class="px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Excellent
+                        </div>
+                    </div>
+
+                    <p id="lifespan-note" class="text-xs sm:text-sm text-slate-300 mt-3 relative z-10 leading-relaxed">
+                        Durée de vie confortable pour un serveur allumé 24h/24.
+                    </p>
+
+                    <!-- Indicateurs détaillés -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800/80 relative z-10">
+                        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800/70">
+                            <div class="text-[11px] text-slate-400">WAF estimé</div>
+                            <div id="metric-waf" class="text-lg font-bold text-white mt-0.5">5,3x</div>
+                        </div>
+                        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800/70">
+                            <div class="text-[11px] text-slate-400">Écritures NAND</div>
+                            <div id="metric-nand-writes" class="text-lg font-bold text-white mt-0.5">53 To/an</div>
+                        </div>
+                        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800/70">
+                            <div class="text-[11px] text-slate-400">Endurance TBW</div>
+                            <div id="metric-tbw" class="text-lg font-bold text-white mt-0.5">600 To</div>
+                        </div>
+                        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800/70">
+                            <div class="text-[11px] text-slate-400">Espace libre</div>
+                            <div id="metric-free" class="text-lg font-bold text-white mt-0.5">300 Go</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphique dynamique SVG : Durée de vie selon le taux de remplissage -->
+                <div class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Impact du remplissage sur la durée de vie</h3>
+                            <p class="text-xs text-slate-400">Courbe de 10 % à 95 % pour la configuration actuelle (plafonnée à 25 ans)</p>
+                        </div>
+                    </div>
+                    <div class="w-full overflow-hidden">
+                        <svg id="lifespan-chart" viewBox="0 0 540 210" class="w-full h-auto select-none" aria-label="Graphique durée de vie selon remplissage">
+                            <defs>
+                                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                                </linearGradient>
+                                <linearGradient id="dangerZoneGrad" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.06"/>
+                                    <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.18"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Zone de danger (> 85%) -->
+                            <rect id="chart-danger-zone" x="454" y="18" width="66" height="152" fill="url(#dangerZoneGrad)" rx="4"/>
+                            <!-- Lignes de grille horizontales -->
+                            <g stroke="#1e293b" stroke-width="1" stroke-dasharray="3,3">
+                                <line x1="45" y1="18" x2="520" y2="18"/>
+                                <line x1="45" y1="56" x2="520" y2="56"/>
+                                <line x1="45" y1="94" x2="520" y2="94"/>
+                                <line x1="45" y1="132" x2="520" y2="132"/>
+                                <line x1="45" y1="170" x2="520" y2="170" stroke-dasharray="none" stroke="#334155"/>
+                            </g>
+                            <!-- Labels axe Y -->
+                            <g fill="#64748b" font-size="10" text-anchor="end">
+                                <text x="38" y="22">25a+</text>
+                                <text x="38" y="60">19a</text>
+                                <text x="38" y="98">12a</text>
+                                <text x="38" y="136">6a</text>
+                                <text x="38" y="174">0a</text>
+                            </g>
+                            <!-- Labels axe X -->
+                            <g fill="#64748b" font-size="10" text-anchor="middle">
+                                <text x="45" y="188">10%</text>
+                                <text x="157" y="188">30%</text>
+                                <text x="268" y="188">50%</text>
+                                <text x="380" y="188">70%</text>
+                                <text x="464" y="188" fill="#fb7185">85%</text>
+                                <text x="520" y="188" fill="#fb7185">95%</text>
+                            </g>
+                            <!-- Aire et Courbe -->
+                            <path id="chart-area" d="" fill="url(#areaGradient)"/>
+                            <path id="chart-line" d="" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Ligne verticale marqueur -->
+                            <line id="chart-marker-line" x1="380" y1="18" x2="380" y2="170" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>
+                            <!-- Point marqueur -->
+                            <circle id="chart-marker-halo" cx="380" cy="100" r="10" fill="#38bdf8" opacity="0.25"/>
+                            <circle id="chart-marker-dot" cx="380" cy="100" r="5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+                            <!-- Étiquette dynamique du marqueur -->
+                            <g id="chart-tooltip">
+                                <rect id="chart-tooltip-bg" x="340" y="68" width="80" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+                                <text id="chart-tooltip-text" x="380" y="83" fill="#f8fafc" font-size="10.5" font-weight="700" text-anchor="middle">11,3 ans</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Encart dynamique de conseils -->
+                <div class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 shadow-xl">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Analyse & conseils pour cette configuration
+                    </h3>
+                    <ul id="advice-list" class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                        <!-- Rempli dynamiquement par JS -->
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Pied de page méthodologique -->
+        <footer class="mt-8 pt-5 border-t border-slate-800/60 text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2">
+            <p>Modèle indicatif basé sur le WAF (profil d'I/O, présence de DRAM/HMB et courbe de <em>garbage collection</em> avec ~7 % d'over-provisioning usine).</p>
+            <p class="shrink-0">1 To = 1 000 Go • Pensez toujours aux sauvegardes externes.</p>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * État global du simulateur
+         */
+        const state = {
+            capacityGb: 1000,      // 240, 512, 1000, 2000, 4000
+            nand: 'tlc',           // 'tlc' | 'qlc'
+            manualTbw: null,       // null = auto, sinon nombre en To
+            hasDram: false,        // true | false
+            profile: 'small',      // 'large' | 'mixed' | 'small'
+            volumeTbYear: 10,      // 1 à 100 To/an
+            fillPct: 70            // 10 à 95 %
+        };
+
+        /**
+         * Configurations pré-enregistrées
+         */
+        const PRESETS = {
+            fa100_1t: {
+                capacityGb: 1000,
+                nand: 'tlc',
+                manualTbw: 600,
+                hasDram: false,
+                profile: 'small',
+                volumeTbYear: 10,
+                fillPct: 70
+            },
+            fa100_512: {
+                capacityGb: 512,
+                nand: 'tlc',
+                manualTbw: 300,
+                hasDram: false,
+                profile: 'small',
+                volumeTbYear: 10,
+                fillPct: 90
+            },
+            kc3000_1t: {
+                capacityGb: 1000,
+                nand: 'tlc',
+                manualTbw: 800,
+                hasDram: true,
+                profile: 'small',
+                volumeTbYear: 10,
+                fillPct: 70
+            },
+            pny_2t: {
+                capacityGb: 2000,
+                nand: 'tlc',
+                manualTbw: 1200,
+                hasDram: false,
+                profile: 'mixed',
+                volumeTbYear: 2.5,
+                fillPct: 20
+            }
+        };
+
+        // Références DOM
+        const dom = {
+            capBtns: document.querySelectorAll('.cap-btn'),
+            nandBtns: document.querySelectorAll('.nand-btn'),
+            manualTbwInput: document.getElementById('manual-tbw'),
+            resetTbwBtn: document.getElementById('reset-tbw-btn'),
+            tbwHint: document.getElementById('tbw-hint'),
+            btnDramYes: document.getElementById('btn-dram-yes'),
+            btnDramNo: document.getElementById('btn-dram-no'),
+            profileBtns: document.querySelectorAll('.profile-btn'),
+            volumeSlider: document.getElementById('volume-slider'),
+            volumeDisplay: document.getElementById('volume-display'),
+            volumeDaily: document.getElementById('volume-daily'),
+            fillSlider: document.getElementById('fill-slider'),
+            fillDisplay: document.getElementById('fill-display'),
+            freeSpaceInline: document.getElementById('free-space-inline'),
+            fillWarning: document.getElementById('fill-warning'),
+            // Résultats
+            resultCard: document.getElementById('result-card'),
+            resultGlow: document.getElementById('result-glow'),
+            lifespanValue: document.getElementById('lifespan-value'),
+            lifespanUnit: document.getElementById('lifespan-unit'),
+            statusBadge: document.getElementById('status-badge'),
+            lifespanNote: document.getElementById('lifespan-note'),
+            metricWaf: document.getElementById('metric-waf'),
+            metricNandWrites: document.getElementById('metric-nand-writes'),
+            metricTbw: document.getElementById('metric-tbw'),
+            metricFree: document.getElementById('metric-free'),
+            adviceList: document.getElementById('advice-list'),
+            // Graphique SVG
+            chartArea: document.getElementById('chart-area'),
+            chartLine: document.getElementById('chart-line'),
+            chartMarkerLine: document.getElementById('chart-marker-line'),
+            chartMarkerHalo: document.getElementById('chart-marker-halo'),
+            chartMarkerDot: document.getElementById('chart-marker-dot'),
+            chartTooltipBg: document.getElementById('chart-tooltip-bg'),
+            chartTooltipText: document.getElementById('chart-tooltip-text'),
+            // Presets
+            presetBtns: document.querySelectorAll('.preset-btn')
+        };
+
+        /**
+         * Calcule le TBW estimé si non forcé manuellement
+         */
+        function getEffectiveTbw() {
+            if (state.manualTbw !== null && !isNaN(state.manualTbw) && state.manualTbw > 0) {
+                return state.manualTbw;
+            }
+            const tbPerTb = state.nand === 'tlc' ? 600 : 240;
+            return Math.round((state.capacityGb / 1000) * tbPerTb);
+        }
+
+        /**
+         * Calcule le multiplicateur de remplissage (courbe réaliste du garbage collection avec ~7% d'OP usine)
+         * @param {number} fillPct - Pourcentage de remplissage (10 à 95)
+         */
+        function getFillMultiplier(fillPct) {
+            return 1 + 0.002 * fillPct + 0.75 * Math.pow(Math.max(0, (fillPct - 55) / 30), 2.4);
+        }
+
+        /**
+         * Calcule le WAF total et la durée de vie pour un taux de remplissage donné
+         */
+        function computeMetrics(fillPctOverride = state.fillPct) {
+            // 1. WAF de base selon le profil
+            const baseWafMap = { large: 1.2, mixed: 2.0, small: 3.2 };
+            const baseWaf = baseWafMap[state.profile];
+
+            // 2. Multiplicateur DRAM
+            const dramMultMap = { large: 1.05, mixed: 1.15, small: 1.30 };
+            const dramMult = state.hasDram ? 1.0 : dramMultMap[state.profile];
+
+            // 3. Multiplicateur de remplissage
+            const fillMult = getFillMultiplier(fillPctOverride);
+
+            // WAF total
+            const totalWaf = baseWaf * dramMult * fillMult;
+
+            // Écritures NAND réelles / an
+            const nandWritesPerYear = state.volumeTbYear * totalWaf;
+
+            // TBW & Durée de vie
+            const tbw = getEffectiveTbw();
+            const years = tbw / nandWritesPerYear;
+
+            return {
+                totalWaf,
+                nandWritesPerYear,
+                tbw,
+                years
+            };
+        }
+
+        /**
+         * Formate un nombre à la française (virgule)
+         */
+        function fmtNum(val, decimals = 1) {
+            return val.toLocaleString('fr-FR', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * Met à jour le graphique SVG dynamique
+         */
+        function updateChart(currentYears) {
+            const xMin = 45, xMax = 520;
+            const yTop = 18, yBottom = 170;
+            const maxYearsChart = 25;
+
+            const fillToX = (p) => xMin + ((p - 10) / (95 - 10)) * (xMax - xMin);
+            const yearsToY = (y) => {
+                const clamped = Math.min(Math.max(y, 0), maxYearsChart);
+                return yBottom - (clamped / maxYearsChart) * (yBottom - yTop);
+            };
+
+            let linePath = '';
+            let areaPath = '';
+
+            for (let p = 10; p <= 95; p += 1) {
+                const m = computeMetrics(p);
+                const x = fillToX(p);
+                const y = yearsToY(m.years);
+                if (p === 10) {
+                    linePath += `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+                    areaPath += `M ${x.toFixed(1)} ${yBottom} L ${x.toFixed(1)} ${y.toFixed(1)}`;
+                } else {
+                    linePath += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+                    areaPath += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+                }
+            }
+            areaPath += ` L ${xMax} ${yBottom} Z`;
+
+            dom.chartLine.setAttribute('d', linePath);
+            dom.chartArea.setAttribute('d', areaPath);
+
+            // Position du marqueur actuel
+            const cx = fillToX(state.fillPct);
+            const cy = yearsToY(currentYears);
+
+            let markerColor = '#34d399'; // vert
+            if (currentYears < 4) markerColor = '#fb7185'; // rouge
+            else if (currentYears < 8) markerColor = '#fbbf24'; // orange
+
+            dom.chartMarkerLine.setAttribute('x1', cx);
+            dom.chartMarkerLine.setAttribute('x2', cx);
+            dom.chartMarkerHalo.setAttribute('cx', cx);
+            dom.chartMarkerHalo.setAttribute('cy', cy);
+            dom.chartMarkerHalo.setAttribute('fill', markerColor);
+            dom.chartMarkerDot.setAttribute('cx', cx);
+            dom.chartMarkerDot.setAttribute('cy', cy);
+            dom.chartMarkerDot.setAttribute('fill', markerColor);
+
+            // Position du tooltip (éviter de sortir des bords)
+            const tooltipWidth = 84;
+            let tx = cx - tooltipWidth / 2;
+            if (tx < xMin) tx = xMin;
+            if (tx + tooltipWidth > xMax) tx = xMax - tooltipWidth;
+
+            let ty = cy - 30;
+            if (ty < 4) ty = cy + 12;
+
+            dom.chartTooltipBg.setAttribute('x', tx);
+            dom.chartTooltipBg.setAttribute('y', ty);
+            dom.chartTooltipBg.setAttribute('width', tooltipWidth);
+            dom.chartTooltipBg.setAttribute('stroke', markerColor);
+
+            const labelText = currentYears >= 50 ? '> 50 ans' : `${fmtNum(currentYears, 1)} ans`;
+            dom.chartTooltipText.setAttribute('x', tx + tooltipWidth / 2);
+            dom.chartTooltipText.setAttribute('y', ty + 14.5);
+            dom.chartTooltipText.textContent = labelText;
+        }
+
+        /**
+         * Génère les conseils contextuels selon les paramètres actuels
+         */
+        function updateAdvice(metrics) {
+            const tips = [];
+
+            if (state.nand === 'qlc' && state.profile === 'small') {
+                tips.push({
+                    type: 'danger',
+                    text: '<strong>Mémoire QLC déconseillée sur petits fichiers :</strong> Sous Proxmox/VM, la QLC subit de fortes chutes de débit dès saturation du cache pSLC et une usure rapide. Privilégiez impérativement de la <strong>3D TLC</strong>.'
+                });
+            }
+
+            if (state.fillPct > 85) {
+                tips.push({
+                    type: 'danger',
+                    text: '<strong>Disque trop rempli (&gt; 85 %) :</strong> Laissez idéalement au moins 20 % d\'espace libre (ou passez à la capacité supérieure) pour éviter l\'explosion du WAF et garder de la marge pour les snapshots LVM-Thin.'
+                });
+            }
+
+            if (!state.hasDram && state.profile === 'small') {
+                tips.push({
+                    type: 'info',
+                    text: '<strong>Sans DRAM sur VM/BDD :</strong> Restez en <code>ext4 + LVM-Thin</code> (évitez ZFS sur ce disque) et utilisez votre RAM libre (<code>log2ram</code>, <code>noatime</code>) pour réduire les micro-écritures.'
+                });
+            }
+
+            if (metrics.years >= 15) {
+                tips.push({
+                    type: 'success',
+                    text: '<strong>Usure NAND négligeable :</strong> À ce rythme, le contrôleur électronique ou l\'obsolescence matérielle auront raison du SSD bien avant l\'épuisement de ses cellules mémoire.'
+                });
+            } else if (metrics.years < 4) {
+                tips.push({
+                    type: 'warning',
+                    text: '<strong>Durée de vie courte (&lt; 4 ans) :</strong> Envisagez de doubler la capacité du SSD (ex: passer à 1 To ou 2 To) : cela double le TBW et réduit fortement le WAF en libérant de l\'espace.'
+                });
+            }
+
+            if (tips.length === 0) {
+                tips.push({
+                    type: 'success',
+                    text: '<strong>Configuration équilibrée :</strong> Pensez à activer le TRIM (<code>discard</code>) sur vos disques virtuels Proxmox et à planifier des sauvegardes régulières vers un autre stockage.'
+                });
+            }
+
+            const iconMap = {
+                danger: '<span class="w-2 h-2 rounded-full bg-rose-400 shrink-0 mt-1.5"></span>',
+                warning: '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>',
+                info: '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0 mt-1.5"></span>',
+                success: '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1.5"></span>'
+            };
+
+            dom.adviceList.innerHTML = tips.map(t => `
+                <li class="flex items-start gap-2.5 leading-relaxed">
+                    ${iconMap[t.type]}
+                    <span>${t.text}</span>
+                </li>
+            `).join('');
+        }
+
+        /**
+         * Met à jour toute l'interface utilisateur
+         */
+        function render() {
+            // 1. Styles des boutons de capacité
+            dom.capBtns.forEach(btn => {
+                const isActive = Number(btn.dataset.cap) === state.capacityGb;
+                btn.className = isActive
+                    ? 'cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-sky-500 bg-sky-500/20 text-sky-300 shadow-sm transition-all'
+                    : 'cap-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700/80 bg-slate-800/50 text-slate-300 hover:bg-slate-800 transition-all';
+            });
+
+            // 2. Styles des boutons NAND
+            dom.nandBtns.forEach(btn => {
+                const isActive = btn.dataset.nand === state.nand;
+                btn.className = isActive
+                    ? 'nand-btn py-2.5 px-3 rounded-xl text-sm font-semibold border border-sky-500 bg-sky-500/20 text-sky-300 transition-all'
+                    : 'nand-btn py-2.5 px-3 rounded-xl text-sm font-semibold border border-slate-700/80 bg-slate-800/50 text-slate-300 hover:bg-slate-800 transition-all';
+            });
+
+            // 3. Champ TBW manuel
+            if (state.manualTbw !== null) {
+                dom.resetTbwBtn.classList.remove('hidden');
+                dom.tbwHint.textContent = 'Valeur personnalisée active';
+                if (document.activeElement !== dom.manualTbwInput) {
+                    dom.manualTbwInput.value = state.manualTbw;
+                }
+            } else {
+                dom.resetTbwBtn.classList.add('hidden');
+                const autoTbw = getEffectiveTbw();
+                dom.tbwHint.textContent = `Auto : ${autoTbw} To (${state.nand.toUpperCase()})`;
+                if (document.activeElement !== dom.manualTbwInput) {
+                    dom.manualTbwInput.value = '';
+                    dom.manualTbwInput.placeholder = `${autoTbw} (auto)`;
+                }
+            }
+
+            // 4. Boutons DRAM
+            const activeDramClass = 'dram-btn py-2 px-3 rounded-lg text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-all';
+            const inactiveDramClass = 'dram-btn py-2 px-3 rounded-lg text-sm font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition-all';
+            dom.btnDramYes.className = state.hasDram ? activeDramClass : inactiveDramClass;
+            dom.btnDramNo.className = !state.hasDram ? activeDramClass : inactiveDramClass;
+
+            // 5. Boutons Profil
+            dom.profileBtns.forEach(btn => {
+                const isActive = btn.dataset.profile === state.profile;
+                btn.className = isActive
+                    ? 'profile-btn p-3 rounded-xl text-left border border-sky-500 bg-sky-500/20 text-sky-200 transition-all'
+                    : 'profile-btn p-3 rounded-xl text-left border border-slate-700/80 bg-slate-800/50 text-slate-300 hover:bg-slate-800 transition-all';
+            });
+
+            // 6. Sliders & labels
+            dom.volumeSlider.value = state.volumeTbYear;
+            dom.volumeDisplay.textContent = `${fmtNum(state.volumeTbYear, state.volumeTbYear % 1 === 0 ? 0 : 1)} To/an`;
+            const gbPerDay = (state.volumeTbYear * 1000) / 365;
+            dom.volumeDaily.textContent = `(~${fmtNum(gbPerDay, 1)} Go/jour)`;
+
+            dom.fillSlider.value = state.fillPct;
+            const freeGb = Math.round(state.capacityGb * (1 - state.fillPct / 100));
+            dom.fillDisplay.textContent = `${state.fillPct} %`;
+            dom.freeSpaceInline.textContent = `(${freeGb} Go libres)`;
+
+            if (state.fillPct > 85) {
+                dom.fillDisplay.className = 'text-base font-bold text-rose-400';
+                dom.fillSlider.classList.add('slider-danger');
+                dom.fillWarning.classList.remove('hidden');
+            } else {
+                dom.fillDisplay.className = 'text-base font-bold text-sky-400';
+                dom.fillSlider.classList.remove('slider-danger');
+                dom.fillWarning.classList.add('hidden');
+            }
+
+            // 7. Calculs & Affichage résultats
+            const metrics = computeMetrics();
+            const years = metrics.years;
+
+            if (years >= 50) {
+                dom.lifespanValue.textContent = '> 50';
+            } else {
+                dom.lifespanValue.textContent = fmtNum(years, 1);
+            }
+            dom.lifespanUnit.textContent = years < 2 ? 'an' : 'ans';
+
+            // Code couleur selon la durée de vie (< 4 rouge, 4-8 orange, > 8 vert)
+            if (years < 4) {
+                dom.resultCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-rose-500/40 shadow-xl relative overflow-hidden';
+                dom.resultGlow.className = 'absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl opacity-20 bg-rose-500 pointer-events-none transition-colors duration-300';
+                dom.lifespanValue.className = 'text-4xl sm:text-5xl font-extrabold tracking-tight text-rose-400';
+                dom.statusBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-rose-500/15 text-rose-400 border border-rose-500/30';
+                dom.statusBadge.textContent = 'Risqué';
+                dom.lifespanNote.textContent = 'Usure rapide attendue : la mémoire NAND risque d\'atteindre sa limite officielle en moins de 4 ans.';
+            } else if (years < 8) {
+                dom.resultCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-amber-500/40 shadow-xl relative overflow-hidden';
+                dom.resultGlow.className = 'absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl opacity-20 bg-amber-500 pointer-events-none transition-colors duration-300';
+                dom.lifespanValue.className = 'text-4xl sm:text-5xl font-extrabold tracking-tight text-amber-400';
+                dom.statusBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                dom.statusBadge.textContent = 'Correct';
+                dom.lifespanNote.textContent = 'Durée de vie raisonnable (4 à 8 ans), mais surveillez l\'usure SMART et gardez de l\'espace libre.';
+            } else {
+                dom.resultCard.className = 'rounded-2xl p-6 border transition-all duration-300 bg-slate-900/90 border-emerald-500/30 shadow-xl relative overflow-hidden';
+                dom.resultGlow.className = 'absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl opacity-20 bg-emerald-500 pointer-events-none transition-colors duration-300';
+                dom.lifespanValue.className = 'text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-400';
+                dom.statusBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                dom.statusBadge.textContent = 'Excellent';
+                dom.lifespanNote.textContent = years > 15
+                    ? 'Au-delà de 15 ans, l\'électronique du SSD (contrôleur, alimentation) lâchera très probablement avant l\'usure de la mémoire NAND.'
+                    : 'Durée de vie très confortable pour un serveur homelab fonctionnant 24h/24.';
+            }
+
+            // Indicateurs détaillés
+            dom.metricWaf.textContent = `${fmtNum(metrics.totalWaf, 1)}x`;
+            dom.metricNandWrites.textContent = `${fmtNum(metrics.nandWritesPerYear, metrics.nandWritesPerYear >= 100 ? 0 : 1)} To/an`;
+            dom.metricTbw.textContent = `${metrics.tbw} To`;
+            dom.metricFree.textContent = freeGb >= 1000 ? `${fmtNum(freeGb / 1000, 2)} To` : `${freeGb} Go`;
+
+            // Graphique & Conseils
+            updateChart(years);
+            updateAdvice(metrics);
+        }
+
+        /**
+         * Initialisation des événements
+         */
+        function initEvents() {
+            // Pré-réglages
+            dom.presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const preset = PRESETS[btn.dataset.preset];
+                    if (preset) {
+                        Object.assign(state, preset);
+                        render();
+                    }
+                });
+            });
+
+            // Capacité
+            dom.capBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.capacityGb = Number(btn.dataset.cap);
+                    state.manualTbw = null; // Repasse en auto quand on change la capacité
+                    render();
+                });
+            });
+
+            // NAND
+            dom.nandBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.nand = btn.dataset.nand;
+                    state.manualTbw = null; // Repasse en auto
+                    render();
+                });
+            });
+
+            // TBW Manuel
+            dom.manualTbwInput.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                state.manualTbw = (!isNaN(val) && val > 0) ? val : null;
+                render();
+            });
+
+            dom.resetTbwBtn.addEventListener('click', () => {
+                state.manualTbw = null;
+                render();
+            });
+
+            // DRAM
+            dom.btnDramYes.addEventListener('click', () => {
+                state.hasDram = true;
+                render();
+            });
+            dom.btnDramNo.addEventListener('click', () => {
+                state.hasDram = false;
+                render();
+            });
+
+            // Profil
+            dom.profileBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.profile = btn.dataset.profile;
+                    render();
+                });
+            });
+
+            // Sliders
+            dom.volumeSlider.addEventListener('input', (e) => {
+                state.volumeTbYear = parseFloat(e.target.value);
+                render();
+            });
+
+            dom.fillSlider.addEventListener('input', (e) => {
+                state.fillPct = parseInt(e.target.value, 10);
+                render();
+            });
+        }
+
+        function registerServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            const isServed = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (!isServed) return;
+
+            navigator.serviceWorker.register('./sw.js').catch((error) => {
+                console.warn('Echec enregistrement service worker:', error);
+            });
+        }
+
+        // Lancement au chargement
+        window.addEventListener('DOMContentLoaded', () => {
+            initEvents();
+            render();
+            registerServiceWorker();
+        });
+    </script>
+</body>
+</html>
