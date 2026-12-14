@@ -5,7 +5,7 @@
     const CFM_TO_M3H = 1.699;
     const MIN_RPM = 200;
 
-    // Préréglages réalistes pour les tailles standard de ventilateurs PC
+    // Préréglages réalistes pour les tailles standard de ventilateurs PC (base 25 mm)
     const PRESETS = [
         { size: 40,  rpm: 5000, db: 21, m3h: 10.5 },
         { size: 60,  rpm: 2800, db: 21, m3h: 27.5 },
@@ -16,9 +16,18 @@
         { size: 200, rpm: 850,  db: 21, m3h: 165.0 }
     ];
 
+    // Épaisseurs standard de ventilateurs PC et facteurs d'ajustement par rapport à 25 mm
+    const THICKNESS_PRESETS = [
+        { mm: 15, tag: 'Slim',  flowFactor: 0.78, rpmFactor: 1.15, dbDelta: 1.5 },
+        { mm: 25, tag: 'Std',   flowFactor: 1.00, rpmFactor: 1.00, dbDelta: 0.0 },
+        { mm: 30, tag: 'Perf',  flowFactor: 1.14, rpmFactor: 1.05, dbDelta: 0.5 },
+        { mm: 38, tag: 'Indus', flowFactor: 1.35, rpmFactor: 1.35, dbDelta: 6.0 }
+    ];
+
     // État de l'application
     const state = {
         refSize: 120,
+        refThickness: 25,
         refRpm: 1600,
         refDb: 21,
         refM3h: 95,
@@ -29,7 +38,9 @@
     // Références DOM
     const el = {
         presetButtons: document.getElementById('presetButtons'),
+        thicknessPresetButtons: document.getElementById('thicknessPresetButtons'),
         refSize: document.getElementById('refSize'),
+        refThickness: document.getElementById('refThickness'),
         refRpm: document.getElementById('refRpm'),
         refDb: document.getElementById('refDb'),
         refM3h: document.getElementById('refM3h'),
@@ -87,6 +98,21 @@
         return Math.max(Math.round(state.refRpm * 1.5), 1500);
     }
 
+    // Applique un préréglage taille + épaisseur
+    function applyPreset(sizePreset, thicknessPreset) {
+        state.refSize = sizePreset.size;
+        state.refThickness = thicknessPreset.mm;
+        state.refRpm = Math.round((sizePreset.rpm * thicknessPreset.rpmFactor) / 50) * 50;
+        state.refDb = Number((sizePreset.db + thicknessPreset.dbDelta).toFixed(1));
+        state.refM3h = Number((sizePreset.m3h * thicknessPreset.flowFactor).toFixed(1));
+        state.simRpm = state.refRpm;
+
+        syncInputsFromState();
+        renderPresets();
+        renderThicknessPresets();
+        updateAll();
+    }
+
     // Génère les boutons de préréglages de tailles standard
     function renderPresets() {
         el.presetButtons.innerHTML = '';
@@ -97,23 +123,48 @@
             btn.textContent = `${preset.size} mm`;
             btn.className = isActive ? 'preset-btn active' : 'preset-btn';
             btn.addEventListener('click', () => {
-                state.refSize = preset.size;
-                state.refRpm = preset.rpm;
-                state.refDb = preset.db;
-                state.refM3h = preset.m3h;
-                state.simRpm = preset.rpm;
-
-                syncInputsFromState();
-                renderPresets();
-                updateAll();
+                const tPreset = THICKNESS_PRESETS.find((t) => t.mm === Number(state.refThickness)) || THICKNESS_PRESETS[1];
+                applyPreset(preset, tPreset);
             });
             el.presetButtons.appendChild(btn);
+        });
+    }
+
+    // Génère les boutons d'épaisseurs standard
+    function renderThicknessPresets() {
+        el.thicknessPresetButtons.innerHTML = '';
+        THICKNESS_PRESETS.forEach((tPreset) => {
+            const isActive = Number(state.refThickness) === tPreset.mm;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = isActive ? 'thickness-btn active' : 'thickness-btn';
+            btn.innerHTML = `<span class="thickness-btn-mm">${tPreset.mm} mm</span><span class="thickness-btn-tag">${tPreset.tag}</span>`;
+            btn.addEventListener('click', () => {
+                const sPreset = PRESETS.find((p) => p.size === Number(state.refSize));
+                if (sPreset) {
+                    applyPreset(sPreset, tPreset);
+                } else {
+                    const prevT = THICKNESS_PRESETS.find((t) => t.mm === Number(state.refThickness)) || THICKNESS_PRESETS[1];
+                    const flowRatio = tPreset.flowFactor / prevT.flowFactor;
+                    const rpmRatio = tPreset.rpmFactor / prevT.rpmFactor;
+                    state.refThickness = tPreset.mm;
+                    state.refRpm = Math.max(300, Math.round((state.refRpm * rpmRatio) / 50) * 50);
+                    state.refDb = Number((state.refDb + (tPreset.dbDelta - prevT.dbDelta)).toFixed(1));
+                    state.refM3h = Number((state.refM3h * flowRatio).toFixed(1));
+                    state.simRpm = state.refRpm;
+                    syncInputsFromState();
+                    renderThicknessPresets();
+                    updateAll();
+                }
+            });
+            el.thicknessPresetButtons.appendChild(btn);
         });
     }
 
     // Synchronise les champs d'entrée avec l'état
     function syncInputsFromState() {
         el.refSize.value = state.refSize;
+        el.refThickness.value = state.refThickness;
         el.refRpm.value = state.refRpm;
         el.refDb.value = state.refDb;
         el.refM3h.value = Number(state.refM3h.toFixed(1));
@@ -324,7 +375,7 @@
             const cat = getNoiseCategory(item.db);
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="font-mono font-semibold text-white">${item.size} mm</td>
+                <td class="font-mono font-semibold text-white">${item.size} × ${item.thickness} mm</td>
                 <td class="font-mono text-slate-200">${item.rpm} RPM</td>
                 <td class="font-mono text-sky font-semibold">${item.m3h.toFixed(1)} m³/h</td>
                 <td class="font-mono text-slate-300">${item.cfm.toFixed(1)} CFM</td>
@@ -373,6 +424,15 @@
         if (!isNaN(v) && v > 0) {
             state.refSize = v;
             renderPresets();
+            updateAll();
+        }
+    });
+
+    el.refThickness.addEventListener('input', () => {
+        const v = parseFloat(el.refThickness.value);
+        if (!isNaN(v) && v > 0) {
+            state.refThickness = v;
+            renderThicknessPresets();
             updateAll();
         }
     });
@@ -452,6 +512,7 @@
         state.comparisons.push({
             id: Date.now() + Math.random(),
             size: state.refSize,
+            thickness: state.refThickness,
             rpm: state.simRpm,
             m3h: res.m3h,
             cfm: res.cfm,
@@ -483,6 +544,7 @@
     window.addEventListener('DOMContentLoaded', () => {
         syncInputsFromState();
         renderPresets();
+        renderThicknessPresets();
         updateAll();
         renderCompareTable();
         requestAnimationFrame(animateFan);

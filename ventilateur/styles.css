@@ -271,6 +271,48 @@ input[type="range"]::-moz-range-thumb {
   gap: 0.5rem;
 }
 
+.thickness-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.thickness-btn {
+  padding: 0.45rem 0.625rem;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid #1e293b;
+  background-color: #0b1120;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  transition: all 0.15s ease;
+}
+.thickness-btn:hover {
+  border-color: #475569;
+  color: #e2e8f0;
+}
+.thickness-btn.active {
+  background-color: rgba(14, 165, 233, 0.2);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+  box-shadow: 0 1px 2px rgba(14, 165, 233, 0.2);
+}
+.thickness-btn-mm {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 600;
+}
+.thickness-btn-tag {
+  font-size: 10px;
+  color: #64748b;
+}
+.thickness-btn.active .thickness-btn-tag {
+  color: #bae6fd;
+}
+
 .preset-btn {
   padding: 0.5rem 0.625rem;
   border-radius: 0.75rem;
@@ -761,6 +803,9 @@ input[type="range"]::-moz-range-thumb {
   }
   .presets-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .thickness-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .ref-fields-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ventilateur-cache-';
-const CACHE_NAME = 'ventilateur-cache-v1';
+const CACHE_NAME = 'ventilateur-cache-v2';
 const ALLOWED_EXTERNAL_ORIGINS = new Set([
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',
