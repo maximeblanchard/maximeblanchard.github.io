@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#0b1120">
+    <title>Simulateur de Ventilateur PC — Lois d'Affinité</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ventilateur PC">
+    <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <!-- Police Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+    <!-- Conteneur principal -->
+    <div class="app-container">
+
+        <!-- En-tête -->
+        <header class="app-header">
+            <div>
+                <div class="header-nav">
+                    <a href="../" class="back-link">
+                        <span>←</span>
+                        <span>Outils</span>
+                    </a>
+                </div>
+                <div class="title-row">
+                    <div class="fan-icon-box">
+                        <!-- Icône Ventilateur SVG -->
+                        <svg id="fanIcon" class="fan-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/>
+                            <circle cx="12" cy="12" r="2"/>
+                        </svg>
+                    </div>
+                    <h1 class="app-title">Simulateur de Ventilateur PC</h1>
+                </div>
+                <p class="app-subtitle">Modélisation du débit d'air, du bruit et de la pression statique selon les lois d'affinité.</p>
+            </div>
+            <div class="cfm-badge">
+                <span class="pulse-dot"></span>
+                <span>1 CFM = 1,699 m³/h</span>
+            </div>
+        </header>
+
+        <!-- Grille principale : Paramètres à gauche, Simulation & Graphique à droite -->
+        <div class="main-grid">
+
+            <!-- COLONNE GAUCHE : Fiche technique / Point nominal (5 colonnes) -->
+            <section class="panel-card left-panel">
+                <h2 class="section-heading">
+                    <span class="accent-bar bar-sky"></span>
+                    1. Point de référence (Fiche technique)
+                </h2>
+
+                <!-- Sélecteur rapide de tailles standard -->
+                <div>
+                    <label class="field-group-label">
+                        Tailles standard (pré-remplissage)
+                    </label>
+                    <div id="presetButtons" class="presets-grid">
+                        <!-- Boutons générés par JS -->
+                    </div>
+                </div>
+
+                <!-- Champs éditables de référence -->
+                <div class="ref-fields-grid">
+                    <!-- Taille (mm) -->
+                    <div>
+                        <label for="refSize" class="input-label">Taille (mm)</label>
+                        <div class="input-wrap">
+                            <input type="number" id="refSize" min="20" max="300" step="1" value="120" class="num-input">
+                            <span class="input-unit">mm</span>
+                        </div>
+                    </div>
+
+                    <!-- RPM de référence -->
+                    <div>
+                        <label for="refRpm" class="input-label">Vitesse nominale (N<sub>ref</sub>)</label>
+                        <div class="input-wrap">
+                            <input type="number" id="refRpm" min="300" max="15000" step="50" value="1600" class="num-input">
+                            <span class="input-unit">RPM</span>
+                        </div>
+                    </div>
+
+                    <!-- Bruit de référence -->
+                    <div>
+                        <label for="refDb" class="input-label">Bruit nominal (L<sub>ref</sub>)</label>
+                        <div class="input-wrap">
+                            <input type="number" id="refDb" min="5" max="70" step="0.5" value="21" class="num-input">
+                            <span class="input-unit">dB(A)</span>
+                        </div>
+                    </div>
+
+                    <!-- Débit m3/h -->
+                    <div>
+                        <label for="refM3h" class="input-label">Débit nominal (Q<sub>ref</sub>)</label>
+                        <div class="input-wrap">
+                            <input type="number" id="refM3h" min="1" max="500" step="0.5" value="95" class="num-input">
+                            <span class="input-unit">m³/h</span>
+                        </div>
+                    </div>
+
+                    <!-- Conversion bidirectionnelle CFM -->
+                    <div class="col-span-2">
+                        <label for="refCfm" class="input-label">Équivalent en CFM (conversion bidirectionnelle)</label>
+                        <div class="input-wrap">
+                            <input type="number" id="refCfm" min="0.5" max="300" step="0.1" value="55.9" class="num-input num-input-sky">
+                            <span class="input-unit">CFM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encart pédagogique : m3/h vs CFM -->
+                <div class="info-box">
+                    <p class="info-title">Débit d'air (m³/h) vs CFM : quelle différence ?</p>
+                    <p>Il n'y a aucune différence physique : ce sont deux unités pour mesurer la même grandeur (le volume d'air déplacé). Le <strong class="info-strong">m³/h</strong> (mètre cube par heure) est l'unité métrique, tandis que le <strong class="info-strong">CFM</strong> (<em>Cubic Feet per Minute</em>, pieds cubes par minute) est l'unité anglo-saxonne très utilisée par les fabricants. <span class="info-formula">1 CFM ≈ 1,699 m³/h</span>.</p>
+                </div>
+            </section>
+
+            <!-- COLONNE DROITE : Simulation en temps réel + Graphique (7 colonnes) -->
+            <section class="right-column">
+
+                <!-- Carte de réglage dynamique des RPM et résultats -->
+                <div class="panel-card sim-card">
+                    <div class="sim-header">
+                        <h2 class="section-heading">
+                            <span class="accent-bar bar-emerald"></span>
+                            2. Réglage dynamique des RPM
+                        </h2>
+                        <button id="addCompareBtn" type="button" class="btn-primary">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                            </svg>
+                            Ajouter au comparateur
+                        </button>
+                    </div>
+
+                    <!-- Slider + Input RPM -->
+                    <div class="slider-box">
+                        <div class="slider-top">
+                            <label for="simRpmInput" class="slider-label">Vitesse simulée</label>
+                            <div class="rpm-input-group">
+                                <input type="number" id="simRpmInput" min="200" max="7500" step="10" value="1200" class="rpm-num-input">
+                                <span class="rpm-unit">RPM</span>
+                            </div>
+                        </div>
+                        <input type="range" id="simRpmSlider" min="200" max="2400" step="10" value="1200">
+                        <div class="slider-bounds">
+                            <span id="sliderMinLabel">200 RPM</span>
+                            <button id="resetToRefBtn" type="button" class="reset-ref-btn">
+                                Point nominal (<span id="sliderRefLabel">1600</span> RPM)
+                            </button>
+                            <span id="sliderMaxLabel">2400 RPM</span>
+                        </div>
+                    </div>
+
+                    <!-- Cartes de résultats en temps réel -->
+                    <div class="results-grid">
+                        <!-- Débit d'air -->
+                        <div class="result-card">
+                            <span class="result-label">Débit d'air</span>
+                            <div class="result-body">
+                                <div class="result-value-lg text-sky">
+                                    <span id="resM3h">71.3</span> <span class="result-unit-sm">m³/h</span>
+                                </div>
+                                <div class="result-sub">
+                                    <span id="resCfm">41.9</span> <span class="result-unit-sm">CFM</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bruit estimé -->
+                        <div class="result-card">
+                            <div class="result-header">
+                                <span class="result-label">Bruit estimé</span>
+                                <span id="noiseBadge" class="noise-badge badge-inaudible">
+                                    Inaudible
+                                </span>
+                            </div>
+                            <div class="result-body">
+                                <div class="result-value-lg text-amber">
+                                    <span id="resDb">14.8</span> <span class="result-unit-sm">dB(A)</span>
+                                </div>
+                                <div id="noiseDelta" class="result-sub-xs font-mono">
+                                    -6.2 dB vs nominal
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pression statique relative -->
+                        <div class="result-card">
+                            <span class="result-label">Pression statique</span>
+                            <div class="result-body">
+                                <div class="result-value-lg text-violet">
+                                    <span id="resPressure">56</span><span class="result-unit-sm">%</span>
+                                </div>
+                                <div class="result-sub-xs">
+                                    par rapport au nominal
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carte Graphique Interactif -->
+                <div class="panel-card chart-card">
+                    <div class="chart-header">
+                        <h2 class="section-heading">
+                            <span class="accent-bar bar-amber"></span>
+                            Courbes Débit &amp; Bruit selon les RPM
+                        </h2>
+                        <div class="chart-legend">
+                            <span class="legend-item text-sky">
+                                <span class="legend-line line-sky"></span> Débit (m³/h)
+                            </span>
+                            <span class="legend-item text-amber">
+                                <span class="legend-line line-amber"></span> Bruit (dB(A))
+                            </span>
+                        </div>
+                    </div>
+                    <div id="chartContainer" class="chart-container">
+                        <canvas id="perfChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- SECTION BASSE : Tableau Comparateur -->
+        <section class="panel-card">
+            <div class="compare-header">
+                <div>
+                    <h2 class="section-heading">
+                        <span class="accent-bar bar-violet"></span>
+                        3. Comparateur de configurations
+                    </h2>
+                    <p class="compare-subtitle">Enregistrez différents réglages ou tailles de ventilateurs pour comparer leur rapport débit / silence.</p>
+                </div>
+                <button id="clearCompareBtn" type="button" class="btn-clear hidden">
+                    Tout effacer
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="compare-table">
+                    <thead>
+                        <tr>
+                            <th>Taille</th>
+                            <th>Vitesse</th>
+                            <th>Débit (m³/h)</th>
+                            <th>Débit (CFM)</th>
+                            <th>Bruit estimé</th>
+                            <th>Pression rel.</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compareTableBody">
+                        <!-- Lignes injectées dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="./app.js" defer></script>
+</body>
+</html>
