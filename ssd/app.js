@@ -2,7 +2,7 @@
          * État global du simulateur
          */
         const state = {
-            capacityGb: 1000,      // 240, 512, 1000, 2000, 4000
+            capacityGb: 1000,      // 64, 128, 240, 512, 1000, 2000, 4000
             nand: 'tlc',           // 'tlc' | 'qlc'
             manualTbw: null,       // null = auto, sinon nombre en To
             hasDram: false,        // true | false
