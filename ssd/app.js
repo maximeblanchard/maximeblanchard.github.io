@@ -341,7 +341,9 @@
 
             // 6. Sliders & labels
             dom.volumeSlider.value = state.volumeTbYear;
-            dom.volumeDisplay.textContent = `${fmtNum(state.volumeTbYear, state.volumeTbYear % 1 === 0 ? 0 : 1)} To/an`;
+            dom.volumeDisplay.textContent = state.volumeTbYear < 1
+                ? `${Math.round(state.volumeTbYear * 1000)} Go/an`
+                : `${fmtNum(state.volumeTbYear, state.volumeTbYear % 1 === 0 ? 0 : 1)} To/an`;
             const gbPerDay = (state.volumeTbYear * 1000) / 365;
             dom.volumeDaily.textContent = `(~${fmtNum(gbPerDay, 1)} Go/jour)`;
 
